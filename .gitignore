@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Django local data
+db.sqlite3
+media/
+
+# Secrets
+.env
+
+# Node / React (for later)
+node_modules/
+dist/
+
+# Editor / OS
+.vscode/
+Thumbs.db
+.DS_Store
