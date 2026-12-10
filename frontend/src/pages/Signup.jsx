@@ -57,6 +57,7 @@ export default function Signup() {
 
   return (
     <section className="auth-card card">
+      <p className="eyebrow">Join the board</p>
       <h1>Create an account</h1>
       <form onSubmit={handleSubmit(onSubmit)} noValidate>
         <ErrorList messages={serverErrors} />

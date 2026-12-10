@@ -9,7 +9,23 @@ export const PAGE_SIZE = 12;
 // ---- dates (the API sends UTC, these show the user's local time) -----------
 export const formatDateTime = (iso) => dayjs(iso).format("ddd D MMM YYYY, HH:mm");
 export const formatDate = (iso) => dayjs(iso).format("D MMM YYYY");
+export const formatShortDateTime = (iso) => dayjs(iso).format("ddd D MMM · HH:mm");
 export const fromNow = (iso) => dayjs(iso).fromNow();
+// For the big date blocks: "07" and "Dec 2026 · 14:00"
+export const dayOfMonth = (iso) => dayjs(iso).format("DD");
+export const monthYearTime = (iso) => dayjs(iso).format("MMM YYYY · HH:mm");
+
+// A duration in milliseconds as "1d 04h", "3h 12m" or "12m"
+export function formatCountdown(ms) {
+  const minutes = Math.max(0, Math.floor(ms / 60000));
+  const days = Math.floor(minutes / 1440);
+  const hours = Math.floor((minutes % 1440) / 60);
+  const rest = minutes % 60;
+  const pad = (n) => String(n).padStart(2, "0");
+  if (days) return `${days}d ${pad(hours)}h`;
+  if (hours) return `${hours}h ${pad(rest)}m`;
+  return `${rest}m`;
+}
 
 // <input type="datetime-local"> works with "YYYY-MM-DDTHH:mm" in local time
 export const toInputDateTime = (iso) => (iso ? dayjs(iso).format("YYYY-MM-DDTHH:mm") : "");
@@ -38,6 +54,17 @@ export function registrationState(event) {
   if (!event.is_registration_open) return "closed";
   if (isFull(event)) return "full";
   return "open";
+}
+
+// Colour of an event's date block: open events rotate through the accents,
+// full ones are ink, closed ones and drafts are greyed out.
+const OPEN_TONES = ["lime", "blue", "tomato"];
+export function eventTone(event) {
+  if (!event.is_published) return "muted";
+  const state = registrationState(event);
+  if (state === "full") return "ink";
+  if (state === "closed") return "muted";
+  return OPEN_TONES[event.id % OPEN_TONES.length];
 }
 
 // ---- external contests -----------------------------------------------------

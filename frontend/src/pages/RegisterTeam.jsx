@@ -6,6 +6,7 @@ import { getEvent, registerTeam } from "../api/events";
 import { applyTeamErrors, errorMessages } from "../api/errors";
 import ErrorList from "../components/ErrorList";
 import Field from "../components/Field";
+import PageHeader from "../components/PageHeader";
 import { formatDateTime, registrationState } from "../utils/format";
 
 const PHONE = /^\+?[0-9 ]{8,15}$/; // same rule as the backend
@@ -78,7 +79,7 @@ function TeamForm({ event }) {
     <form onSubmit={handleSubmit(onSubmit)} noValidate className="team-form">
       <ErrorList messages={serverErrors} />
 
-      <div className="form-row">
+      <div className="form-row card">
         <Field label="Team name" error={errors.name}>
           <input {...register("name", { required: "Team name is required." })} />
         </Field>
@@ -168,7 +169,7 @@ export default function RegisterTeam() {
         <Link to="/events" className="back-link">
           ← All events
         </Link>
-        <h1>Register a team</h1>
+        <PageHeader compact title="Register a team" />
         <ErrorList messages={errorMessages(error)} />
       </section>
     );
@@ -180,10 +181,12 @@ export default function RegisterTeam() {
       <Link to={`/events/${event.id}`} className="back-link">
         ← {event.title}
       </Link>
-      <h1>Register a team</h1>
-      <p className="muted">
-        {event.title} · {formatDateTime(event.start_at)} · {event.location}
-      </p>
+      <PageHeader
+        compact
+        title="Register a team"
+        eyebrow={`${event.title} · ${formatDateTime(event.start_at)} · ${event.location}`}
+        lead="One to three members. Codeforces handles are checked when you submit."
+      />
       {state === "open" ? (
         <TeamForm event={event} />
       ) : (

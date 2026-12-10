@@ -7,6 +7,7 @@ import { applyServerErrors, errorMessages } from "../../api/errors";
 import CopyButton from "../../components/CopyButton";
 import ErrorList from "../../components/ErrorList";
 import Field from "../../components/Field";
+import PageHeader from "../../components/PageHeader";
 import { useAuth } from "../../context/useAuth";
 import { buildCaption, countChars, INSTAGRAM_CAPTION_LIMIT } from "../../utils/caption";
 import { formatDateTime } from "../../utils/format";
@@ -173,7 +174,7 @@ export default function ShareEvent() {
       <Link to="/club" className="back-link">
         ← Dashboard
       </Link>
-      <h1>Share event</h1>
+      <PageHeader compact title="Share event" />
       {body}
     </section>
   );

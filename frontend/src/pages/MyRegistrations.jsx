@@ -4,6 +4,7 @@ import { cancelTeam, getMyTeams } from "../api/events";
 import { errorMessages } from "../api/errors";
 import ErrorList from "../components/ErrorList";
 import MembersTable from "../components/MembersTable";
+import PageHeader from "../components/PageHeader";
 import Pagination from "../components/Pagination";
 import TeamStatusBadge from "../components/TeamStatusBadge";
 import { formatDate } from "../utils/format";
@@ -39,11 +40,11 @@ export default function MyRegistrations() {
 
   return (
     <section>
-      <h1>My registrations</h1>
+      <PageHeader title="My registrations" lead="Your teams, their status, and who's in them." />
       {justRegistered && (
         <div className="alert alert-success" role="status">
-          Team <strong>{justRegistered.team}</strong> is registered for {justRegistered.event}. The organising club
-          will confirm it.
+          Team <strong>{justRegistered.team}</strong> is registered for {justRegistered.event}. The organising club will
+          confirm it.
         </div>
       )}
       {cancel.error && <ErrorList messages={errorMessages(cancel.error)} />}

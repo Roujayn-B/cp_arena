@@ -1,5 +1,7 @@
 import { Route, Routes } from "react-router-dom";
+import Footer from "./components/Footer";
 import Navbar from "./components/Navbar";
+import NextUp from "./components/NextUp";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Contests from "./pages/Contests";
 import EventDetail from "./pages/EventDetail";
@@ -19,6 +21,7 @@ export default function App() {
   return (
     <>
       <Navbar />
+      <NextUp />
       <main className="container page">
         <Routes>
           {/* public */}
@@ -92,6 +95,7 @@ export default function App() {
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
+      <Footer />
     </>
   );
 }

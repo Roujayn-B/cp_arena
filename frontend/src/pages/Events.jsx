@@ -4,6 +4,7 @@ import { getEvents } from "../api/events";
 import { errorMessages } from "../api/errors";
 import ErrorList from "../components/ErrorList";
 import EventCard from "../components/EventCard";
+import PageHeader from "../components/PageHeader";
 import Pagination from "../components/Pagination";
 import WhenTabs from "../components/WhenTabs";
 
@@ -53,8 +54,8 @@ export default function Events() {
     content = (
       <>
         <div className={`event-grid${isFetching ? " is-fetching" : ""}`}>
-          {data.results.map((event) => (
-            <EventCard key={event.id} event={event} />
+          {data.results.map((event, i) => (
+            <EventCard key={event.id} event={event} index={i} />
           ))}
         </div>
         <Pagination page={page} count={data.count} onChange={(p) => updateParams({ page: p })} />
@@ -64,21 +65,26 @@ export default function Events() {
 
   return (
     <section>
-      <h1>Events</h1>
-      <form className="toolbar" role="search" onSubmit={onSearch}>
-        <input
-          key={search}
-          name="search"
-          type="search"
-          defaultValue={search}
-          placeholder="Search by title, club or location"
-          aria-label="Search events"
-        />
-        <button type="submit" className="btn">
-          Search
-        </button>
-      </form>
-      <WhenTabs past={past} onChange={(value) => updateParams({ past: value ? 1 : null })} />
+      <PageHeader
+        title="Events"
+        lead="Contests run by competitive programming clubs. Pick one and register your team."
+      />
+      <div className="filters">
+        <form className="toolbar" role="search" onSubmit={onSearch}>
+          <input
+            key={search}
+            name="search"
+            type="search"
+            defaultValue={search}
+            placeholder="Search by title, club or location…"
+            aria-label="Search events"
+          />
+          <button type="submit" className="btn">
+            Search
+          </button>
+        </form>
+        <WhenTabs past={past} onChange={(value) => updateParams({ past: value ? 1 : null })} />
+      </div>
       {content}
     </section>
   );

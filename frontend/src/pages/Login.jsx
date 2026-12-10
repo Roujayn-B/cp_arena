@@ -36,6 +36,7 @@ export default function Login() {
 
   return (
     <section className="auth-card card">
+      <p className="eyebrow">Welcome back</p>
       <h1>Log in</h1>
       <form onSubmit={handleSubmit(onSubmit)} noValidate>
         <ErrorList messages={serverErrors} />

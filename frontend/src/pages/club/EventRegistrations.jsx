@@ -5,6 +5,7 @@ import { downloadRegistrationsCsv, getEvent, getRegistrations } from "../../api/
 import { errorMessages } from "../../api/errors";
 import ErrorList from "../../components/ErrorList";
 import MembersTable from "../../components/MembersTable";
+import PageHeader from "../../components/PageHeader";
 import TeamStatusBadge from "../../components/TeamStatusBadge";
 import { formatDateTime } from "../../utils/format";
 
@@ -41,7 +42,7 @@ export default function EventRegistrations() {
         <Link to="/club" className="back-link">
           ← Dashboard
         </Link>
-        <h1>Registrations</h1>
+        <PageHeader compact title="Registrations" />
         <ErrorList messages={errorMessages(error)} />
       </section>
     );
@@ -59,15 +60,11 @@ export default function EventRegistrations() {
       <Link to="/club" className="back-link">
         ← Dashboard
       </Link>
-      <div className="section-header">
-        <div>
-          <h1>Registrations · {event.title}</h1>
-          <p className="muted">{formatDateTime(event.start_at)}</p>
-        </div>
+      <PageHeader compact eyebrow={formatDateTime(event.start_at)} title={`Registrations · ${event.title}`}>
         <button type="button" className="btn" onClick={onDownload} disabled={download.busy || teams.length === 0}>
           {download.busy ? "Preparing…" : "Download CSV"}
         </button>
-      </div>
+      </PageHeader>
       {download.error && <ErrorList messages={errorMessages(download.error)} />}
 
       <div className="stats">

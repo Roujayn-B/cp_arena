@@ -37,3 +37,10 @@ export const cancelTeam = (teamId) => api.post(`/my-registrations/${teamId}/canc
 
 // ---- external contests -----------------------------------------------------
 export const getContests = () => api.get("/contests/").then((r) => r.data);
+
+// Shared by the contests page, the home page and the "Next up" bar (one request, one cache).
+export const contestsQuery = {
+  queryKey: ["contests"],
+  queryFn: getContests,
+  staleTime: 5 * 60 * 1000, // the backend refreshes this list every few hours
+};

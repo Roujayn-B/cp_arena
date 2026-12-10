@@ -6,7 +6,16 @@ import CopyButton from "../components/CopyButton";
 import ErrorList from "../components/ErrorList";
 import RegistrationBadge from "../components/RegistrationBadge";
 import { useAuth } from "../context/useAuth";
-import { formatDateTime, formatDuration, formatFee, fromNow, registrationState } from "../utils/format";
+import {
+  dayOfMonth,
+  eventTone,
+  formatDateTime,
+  formatDuration,
+  formatFee,
+  fromNow,
+  monthYearTime,
+  registrationState,
+} from "../utils/format";
 
 function RegisterAction({ event, user }) {
   const state = registrationState(event);
@@ -39,7 +48,8 @@ export default function EventDetail() {
   if (isPending) return <p className="muted">Loading…</p>;
   if (error?.response?.status === 404) {
     return (
-      <section>
+      <section className="not-found">
+        <p className="verdict">Wrong answer · event not found</p>
         <h1>Event not found</h1>
         <p className="muted">It may have been removed or not published yet.</p>
         <Link to="/events" className="btn">
@@ -73,7 +83,7 @@ export default function EventDetail() {
           <RegistrationBadge event={event} />
         </div>
         <h1>{event.title}</h1>
-        <p className="muted">Organised by {event.club_name}</p>
+        <p className="eyebrow">Organised by {event.club_name}</p>
       </header>
 
       <div className="detail-grid">
@@ -90,52 +100,60 @@ export default function EventDetail() {
         </div>
 
         <aside className="card detail-aside">
-          <dl className="facts">
-            <dt>Date &amp; time</dt>
-            <dd>{formatDateTime(event.start_at)}</dd>
-            <dt>Duration</dt>
-            <dd>{formatDuration(event.duration_minutes)}</dd>
-            <dt>Location</dt>
-            <dd>{event.location}</dd>
-            <dt>Fee</dt>
-            <dd>{formatFee(event.fee, event.fee_details)}</dd>
-            <dt>Registration deadline</dt>
-            <dd>
-              {formatDateTime(event.registration_deadline)}{" "}
-              <span className="muted">({fromNow(event.registration_deadline)})</span>
-            </dd>
-            <dt>Teams</dt>
-            <dd>
-              {event.teams_count}
-              {event.max_teams != null && ` / ${event.max_teams}`} registered · 1 to 3 members per team
-            </dd>
-          </dl>
+          <div className={`ticket-top tone-${eventTone(event)}`}>
+            <span className="ticket-day" aria-hidden="true">
+              {dayOfMonth(event.start_at)}
+            </span>
+            <span className="ticket-when">{monthYearTime(event.start_at)}</span>
+          </div>
+          <div className="ticket-body">
+            <dl className="facts">
+              <dt>Date &amp; time</dt>
+              <dd>{formatDateTime(event.start_at)}</dd>
+              <dt>Duration</dt>
+              <dd>{formatDuration(event.duration_minutes)}</dd>
+              <dt>Location</dt>
+              <dd>{event.location}</dd>
+              <dt>Fee</dt>
+              <dd>{formatFee(event.fee, event.fee_details)}</dd>
+              <dt>Registration deadline</dt>
+              <dd>
+                {formatDateTime(event.registration_deadline)}{" "}
+                <span className="muted">({fromNow(event.registration_deadline)})</span>
+              </dd>
+              <dt>Teams</dt>
+              <dd>
+                {event.teams_count}
+                {event.max_teams != null && ` / ${event.max_teams}`} registered · 1 to 3 members per team
+              </dd>
+            </dl>
 
-          <RegisterAction event={event} user={user} />
+            <RegisterAction event={event} user={user} />
 
-          {event.social_post_url && (
-            <a href={event.social_post_url} target="_blank" rel="noreferrer" className="btn btn-block">
-              View the announcement post ↗
-            </a>
-          )}
+            {event.social_post_url && (
+              <a href={event.social_post_url} target="_blank" rel="noreferrer" className="btn btn-block">
+                View the announcement post ↗
+              </a>
+            )}
 
-          {event.is_published && (
-            <CopyButton text={event.share_url} label="Copy link to share" className="btn btn-block" />
-          )}
+            {event.is_published && (
+              <CopyButton text={event.share_url} label="Copy link to share" className="btn btn-block" />
+            )}
 
-          {isOwner && (
-            <div className="owner-actions">
-              <Link to={`/club/events/${event.id}/edit`} className="btn">
-                Edit
-              </Link>
-              <Link to={`/club/events/${event.id}/registrations`} className="btn">
-                Registrations
-              </Link>
-              <Link to={`/club/events/${event.id}/share`} className="btn">
-                Share
-              </Link>
-            </div>
-          )}
+            {isOwner && (
+              <div className="owner-actions">
+                <Link to={`/club/events/${event.id}/edit`} className="btn">
+                  Edit
+                </Link>
+                <Link to={`/club/events/${event.id}/registrations`} className="btn">
+                  Registrations
+                </Link>
+                <Link to={`/club/events/${event.id}/share`} className="btn">
+                  Share
+                </Link>
+              </div>
+            )}
+          </div>
         </aside>
       </div>
     </article>

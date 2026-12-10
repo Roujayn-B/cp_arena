@@ -5,6 +5,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { createEvent, getEvent, updateEvent } from "../../api/events";
 import { applyServerErrors, errorMessages } from "../../api/errors";
 import ErrorList from "../../components/ErrorList";
+import PageHeader from "../../components/PageHeader";
 import Field from "../../components/Field";
 import { useAuth } from "../../context/useAuth";
 import { fromInputDateTime, toInputDateTime } from "../../utils/format";
@@ -94,7 +95,7 @@ function EventFormFields({ event }) {
   const required = (label) => ({ required: `${label} is required.` });
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate>
+    <form onSubmit={handleSubmit(onSubmit)} noValidate className="card">
       <ErrorList messages={serverErrors} />
 
       <Field label="Title" error={errors.title}>
@@ -229,7 +230,7 @@ export default function EventForm() {
       <Link to="/club" className="back-link">
         ← Dashboard
       </Link>
-      <h1>{isEdit ? "Edit event" : "New event"}</h1>
+      <PageHeader compact title={isEdit ? "Edit event" : "New event"} />
       {body}
     </section>
   );

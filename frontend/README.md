@@ -20,6 +20,13 @@ npm run dev              # http://localhost:5173
 The app must run on port 5173: the backend only accepts browser requests
 from `http://localhost:5173` (`CORS_ALLOWED_ORIGINS` in `backend/config/settings.py`).
 
+## Design
+
+All styles are in `src/index.css`. Colours, fonts and shadows are CSS variables at the top
+of the file. The fonts (Big Shoulders Display, Martian Mono, Schibsted Grotesk) are npm
+packages imported in `src/main.jsx`, so no font CDN is needed. Animations are turned off
+for people who ask their system for reduced motion.
+
 ## Share links (link previews)
 
 Clubs share events from **Dashboard → Share**, which gives them a ready-to-paste caption and
@@ -45,7 +52,8 @@ src/
 ├── api/          client.js (axios + automatic token refresh), errors.js (DRF error messages),
 │                 events.js (events, teams, contests)
 ├── context/      AuthProvider.jsx, useAuth.js, auth-context.js
-├── components/   Navbar, ProtectedRoute, Field, ErrorList, EventCard, CopyButton, ...
+├── components/   Navbar, NextUp (contest ticker), Footer, PageHeader, EventCard, ContestTable, ...
+├── hooks/        useNow.js (ticking clock for countdowns)
 ├── utils/        format.js (dates, fees), caption.js (post captions), clipboard.js
 └── pages/        Home, Login, Signup, Events, Contests, ... and club/ pages (incl. ShareEvent)
 ```

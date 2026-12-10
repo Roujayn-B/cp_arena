@@ -4,6 +4,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { deleteEvent, getEvents } from "../../api/events";
 import { errorMessages } from "../../api/errors";
 import ErrorList from "../../components/ErrorList";
+import PageHeader from "../../components/PageHeader";
 import Pagination from "../../components/Pagination";
 import RegistrationBadge from "../../components/RegistrationBadge";
 import WhenTabs from "../../components/WhenTabs";
@@ -48,11 +49,11 @@ export default function Dashboard() {
 
   return (
     <section>
-      <div className="section-header">
-        <div>
-          <h1>{user.club_profile?.name ?? "Club"} dashboard</h1>
-          <p className="muted">Manage your events and registrations.</p>
-        </div>
+      <PageHeader
+        compact
+        title={`${user.club_profile?.name ?? "Club"} dashboard`}
+        lead="Manage your events and registrations."
+      >
         {verified ? (
           <Link to="/club/events/new" className="btn btn-primary">
             + New event
@@ -62,7 +63,7 @@ export default function Dashboard() {
             + New event
           </button>
         )}
-      </div>
+      </PageHeader>
 
       {!verified && (
         <div className="alert alert-warning" role="status">
@@ -81,7 +82,7 @@ export default function Dashboard() {
 
       {data && data.results.length > 0 && (
         <div className="table-wrap">
-          <table className="table">
+          <table className="table table-stack">
             <thead>
               <tr>
                 <th>Event</th>
@@ -96,36 +97,38 @@ export default function Dashboard() {
             <tbody>
               {data.results.map((event) => (
                 <tr key={event.id}>
-                  <td>
+                  <td data-label="Event">
                     <Link to={`/events/${event.id}`}>{event.title}</Link>
                     {!event.is_published && <span className="badge">Draft</span>}
                   </td>
-                  <td>{formatDateTime(event.start_at)}</td>
-                  <td>
+                  <td data-label="Date">{formatDateTime(event.start_at)}</td>
+                  <td data-label="Registration">
                     <RegistrationBadge event={event} />
                   </td>
-                  <td>
+                  <td data-label="Teams">
                     {event.teams_count}
                     {event.max_teams != null && ` / ${event.max_teams}`}
                   </td>
-                  <td className="row-actions">
-                    <Link to={`/club/events/${event.id}/registrations`} className="btn btn-small">
-                      Teams
-                    </Link>
-                    <Link to={`/club/events/${event.id}/edit`} className="btn btn-small">
-                      Edit
-                    </Link>
-                    <Link to={`/club/events/${event.id}/share`} className="btn btn-small">
-                      Share
-                    </Link>
-                    <button
-                      type="button"
-                      className="btn btn-small btn-danger-outline"
-                      disabled={remove.isPending && remove.variables === event.id}
-                      onClick={() => onDelete(event)}
-                    >
-                      Delete
-                    </button>
+                  <td>
+                    <div className="row-actions">
+                      <Link to={`/club/events/${event.id}/registrations`} className="btn btn-small">
+                        Teams
+                      </Link>
+                      <Link to={`/club/events/${event.id}/edit`} className="btn btn-small">
+                        Edit
+                      </Link>
+                      <Link to={`/club/events/${event.id}/share`} className="btn btn-small">
+                        Share
+                      </Link>
+                      <button
+                        type="button"
+                        className="btn btn-small btn-danger-outline"
+                        disabled={remove.isPending && remove.variables === event.id}
+                        onClick={() => onDelete(event)}
+                      >
+                        Delete
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}

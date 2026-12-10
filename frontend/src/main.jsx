@@ -4,6 +4,10 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import App from "./App";
 import AuthProvider from "./context/AuthProvider";
+// Fonts are bundled with the app (no request to a font CDN).
+import "@fontsource-variable/big-shoulders-display";
+import "@fontsource-variable/martian-mono/standard.css"; // weight + width axes
+import "@fontsource-variable/schibsted-grotesk";
 import "./index.css";
 
 // Cache for server data (events, contests...). Created once, outside React.

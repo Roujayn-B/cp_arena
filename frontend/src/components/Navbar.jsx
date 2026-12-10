@@ -13,13 +13,17 @@ export default function Navbar() {
   const displayName = user?.club_profile?.name ?? user?.username;
 
   return (
-    <header className="navbar">
+    <header className="navbar" id="top">
       <nav className="container navbar-inner">
         <Link to="/" className="brand">
+          <span className="brand-balloon" aria-hidden="true" />
           CP Events
         </Link>
 
         <div className="nav-links">
+          <NavLink to="/" end>
+            Home
+          </NavLink>
           <NavLink to="/events">Events</NavLink>
           <NavLink to="/contests">Contests</NavLink>
           {user?.role === "PARTICIPANT" && <NavLink to="/my-registrations">My registrations</NavLink>}
@@ -32,15 +36,17 @@ export default function Navbar() {
               <span className="nav-user" data-testid="nav-user">
                 {displayName}
               </span>
-              <button type="button" className="btn btn-ghost" onClick={handleLogout}>
+              <button type="button" className="btn btn-small" onClick={handleLogout}>
                 Log out
               </button>
             </>
           ) : (
             <>
-              <NavLink to="/login">Log in</NavLink>
-              <Link to="/signup" className="btn btn-primary">
-                Sign up
+              <Link to="/login" className="btn btn-small">
+                Log in
+              </Link>
+              <Link to="/signup" className="btn btn-small btn-primary">
+                Sign up →
               </Link>
             </>
           )}
