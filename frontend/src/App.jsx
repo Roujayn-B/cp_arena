@@ -1,0 +1,88 @@
+import { Route, Routes } from "react-router-dom";
+import Navbar from "./components/Navbar";
+import ProtectedRoute from "./components/ProtectedRoute";
+import Contests from "./pages/Contests";
+import EventDetail from "./pages/EventDetail";
+import Events from "./pages/Events";
+import Home from "./pages/Home";
+import Login from "./pages/Login";
+import MyRegistrations from "./pages/MyRegistrations";
+import NotFound from "./pages/NotFound";
+import RegisterTeam from "./pages/RegisterTeam";
+import Signup from "./pages/Signup";
+import Dashboard from "./pages/club/Dashboard";
+import EventForm from "./pages/club/EventForm";
+import EventRegistrations from "./pages/club/EventRegistrations";
+
+export default function App() {
+  return (
+    <>
+      <Navbar />
+      <main className="container page">
+        <Routes>
+          {/* public */}
+          <Route path="/" element={<Home />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/signup" element={<Signup />} />
+          <Route path="/events" element={<Events />} />
+          <Route path="/events/:id" element={<EventDetail />} />
+          <Route path="/contests" element={<Contests />} />
+
+          {/* participants */}
+          <Route
+            path="/events/:id/register"
+            element={
+              <ProtectedRoute role="PARTICIPANT">
+                <RegisterTeam />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/my-registrations"
+            element={
+              <ProtectedRoute role="PARTICIPANT">
+                <MyRegistrations />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* clubs */}
+          <Route
+            path="/club"
+            element={
+              <ProtectedRoute role="CLUB">
+                <Dashboard />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/club/events/new"
+            element={
+              <ProtectedRoute role="CLUB">
+                <EventForm />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/club/events/:id/edit"
+            element={
+              <ProtectedRoute role="CLUB">
+                <EventForm />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/club/events/:id/registrations"
+            element={
+              <ProtectedRoute role="CLUB">
+                <EventRegistrations />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </main>
+    </>
+  );
+}
