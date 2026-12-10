@@ -28,6 +28,12 @@ class RegisterSerializer(serializers.ModelSerializer):
         model = User
         fields = ["id", "username", "email", "password", "role", "club_name", "university"]
 
+    def validate_email(self, value):
+        value = value.lower()
+        if User.objects.filter(email__iexact=value).exists():
+            raise serializers.ValidationError("A user with this email already exists.")
+        return value
+
     def validate(self, attrs):
         if attrs["role"] == User.Role.CLUB and not attrs.get("club_name"):
             raise serializers.ValidationError({"club_name": "Required for club accounts."})

@@ -20,7 +20,8 @@ class EventViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         user = self.request.user
         qs = Event.objects.select_related("club").annotate(
-            teams_count=Count("teams", filter=~Q(teams__status=Team.Status.CANCELLED)))
+            teams_count=Count("teams", filter=~Q(teams__status=Team.Status.CANCELLED))
+        ).order_by("start_at")
         visible = Q(is_published=True)
         if user.is_authenticated and user.role == "CLUB":
             visible |= Q(club__user=user)          # owners see their drafts
@@ -85,7 +86,7 @@ class MyTeamsViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin,
 
     def get_queryset(self):
         return (Team.objects.filter(registered_by=self.request.user)
-                .select_related("event").prefetch_related("members"))
+                .select_related("event").prefetch_related("members").order_by("-created_at"))
 
     @action(detail=True, methods=["post"])
     def cancel(self, request, pk=None):

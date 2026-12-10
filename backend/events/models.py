@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
 from django.db import models
+from django.db.models.functions import Lower
 from django.utils import timezone
 from accounts.models import ClubProfile
 
@@ -14,10 +15,12 @@ class Event(models.Model):
     duration_minutes = models.PositiveIntegerField(default=180)
     registration_deadline = models.DateTimeField()
     location = models.CharField(max_length=255)
-    fee = models.DecimalField(max_digits=8, decimal_places=2, default=0)
+    fee = models.DecimalField(max_digits=8, decimal_places=2, default=0,
+                              validators=[MinValueValidator(0)])
     fee_details = models.CharField(max_length=255, blank=True,
                                    help_text="e.g. 'per team, free for club members'")
-    max_teams = models.PositiveIntegerField(null=True, blank=True)
+    max_teams = models.PositiveIntegerField(null=True, blank=True,
+                                            validators=[MinValueValidator(1)])
     poster = models.ImageField(upload_to="posters/", blank=True, null=True)
     social_post_url = models.URLField(blank=True, help_text="Link to the FB/IG post")
     is_published = models.BooleanField(default=True)
@@ -51,8 +54,12 @@ class Team(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        constraints = [models.UniqueConstraint(fields=["event", "name"],
-                                               name="unique_team_name_per_event")]
+        constraints = [
+            # team names are unique per event (ignoring case), cancelled teams excepted
+            models.UniqueConstraint(Lower("name"), "event",
+                                    condition=~models.Q(status="CANCELLED"),
+                                    name="unique_active_team_name_per_event"),
+        ]
 
     def __str__(self):
         return f"{self.name} @ {self.event}"

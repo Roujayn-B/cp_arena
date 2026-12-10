@@ -1,5 +1,6 @@
 from django.db import transaction
 from django.db.models import Q
+from django.utils import timezone
 from rest_framework import serializers
 from .codeforces import verify_cf_handles
 from .models import Event, Team, TeamMember
@@ -22,6 +23,8 @@ class EventSerializer(serializers.ModelSerializer):
         start = attrs.get("start_at", getattr(self.instance, "start_at", None))
         deadline = attrs.get("registration_deadline",
                              getattr(self.instance, "registration_deadline", None))
+        if "start_at" in attrs and attrs["start_at"] <= timezone.now():
+            raise serializers.ValidationError({"start_at": "Must be in the future."})
         if start and deadline and deadline > start:
             raise serializers.ValidationError(
                 {"registration_deadline": "Must be before the contest starts."})
