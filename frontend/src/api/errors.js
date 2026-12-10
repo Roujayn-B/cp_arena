@@ -32,6 +32,39 @@ export function errorMessages(error) {
   return messages.length ? messages : [`Request failed (HTTP ${status}).`];
 }
 
+// Team registration errors: {"name": [...]}, {"members": {"0": {"phone": [...]}}},
+// {"members": ["handles: User with handle x not found"]}, {"non_field_errors": [...]}.
+// Field errors go next to their inputs, the rest is returned for the top of the form.
+export function applyTeamErrors(error, setError) {
+  const data = error?.response?.data;
+  const isFieldErrors =
+    error?.response && error.response.status < 500 && data && typeof data === "object" && !Array.isArray(data);
+  if (!isFieldErrors) return errorMessages(error);
+
+  const rest = [];
+  const setMemberErrors = (index, memberErrors) => {
+    if (!memberErrors || typeof memberErrors !== "object") return;
+    for (const [field, value] of Object.entries(memberErrors)) {
+      setError(`members.${index}.${field}`, { type: "server", message: flattenErrors(value).join(" ") });
+    }
+  };
+
+  for (const [key, value] of Object.entries(data)) {
+    if (key === "name" || key === "size") {
+      setError(key, { type: "server", message: flattenErrors(value).join(" ") });
+    } else if (key === "members" && Array.isArray(value) && value.every((v) => typeof v === "string")) {
+      rest.push(...value); // e.g. Codeforces "handle not found"
+    } else if (key === "members" && Array.isArray(value)) {
+      value.forEach((memberErrors, index) => setMemberErrors(index, memberErrors));
+    } else if (key === "members" && typeof value === "object") {
+      Object.entries(value).forEach(([index, memberErrors]) => setMemberErrors(index, memberErrors));
+    } else {
+      rest.push(...flattenErrors(value, label(key)));
+    }
+  }
+  return rest;
+}
+
 // For react-hook-form: put field errors next to their inputs and
 // return the remaining messages (to show at the top of the form).
 export function applyServerErrors(error, setError, fieldNames) {

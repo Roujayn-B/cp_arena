@@ -9,7 +9,14 @@ import "./index.css";
 // Cache for server data (events, contests...). Created once, outside React.
 const queryClient = new QueryClient({
   defaultOptions: {
-    queries: { retry: 1, refetchOnWindowFocus: false },
+    queries: {
+      // Retry once on network/server errors, never on 4xx (404, 403... won't change by retrying).
+      retry: (failureCount, error) => {
+        const status = error?.response?.status;
+        return failureCount < 1 && (!status || status >= 500);
+      },
+      refetchOnWindowFocus: false,
+    },
   },
 });
 

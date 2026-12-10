@@ -32,6 +32,8 @@ class EventViewSet(viewsets.ModelViewSet):
             qs = qs.filter(club__user=user)
         if params.get("upcoming") == "1":
             qs = qs.filter(start_at__gte=timezone.now())
+        elif params.get("past") == "1":
+            qs = qs.filter(start_at__lt=timezone.now()).order_by("-start_at")   # most recent first
         return qs
 
     def get_permissions(self):
