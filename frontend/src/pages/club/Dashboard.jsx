@@ -115,6 +115,9 @@ export default function Dashboard() {
                     <Link to={`/club/events/${event.id}/edit`} className="btn btn-small">
                       Edit
                     </Link>
+                    <Link to={`/club/events/${event.id}/share`} className="btn btn-small">
+                      Share
+                    </Link>
                     <button
                       type="button"
                       className="btn btn-small btn-danger-outline"

@@ -1,5 +1,6 @@
 from django.db import transaction
 from django.db.models import Q
+from django.urls import reverse
 from django.utils import timezone
 from rest_framework import serializers
 from .codeforces import verify_cf_handles
@@ -10,14 +11,22 @@ class EventSerializer(serializers.ModelSerializer):
     club_name = serializers.CharField(source="club.name", read_only=True)
     teams_count = serializers.IntegerField(read_only=True)
     is_registration_open = serializers.BooleanField(read_only=True)
+    share_url = serializers.SerializerMethodField()
 
     class Meta:
         model = Event
         fields = ["id", "club", "club_name", "title", "description", "rules",
                   "start_at", "duration_minutes", "registration_deadline", "location",
                   "fee", "fee_details", "max_teams", "poster", "social_post_url",
-                  "is_published", "teams_count", "is_registration_open", "created_at"]
+                  "is_published", "teams_count", "is_registration_open", "share_url",
+                  "created_at"]
         read_only_fields = ["club", "created_at"]
+
+    def get_share_url(self, obj):
+        """Link with a preview (title, date, poster) to put in social media posts."""
+        path = reverse("event-share", args=[obj.pk])
+        request = self.context.get("request")
+        return request.build_absolute_uri(path) if request else path
 
     def validate(self, attrs):
         start = attrs.get("start_at", getattr(self.instance, "start_at", None))

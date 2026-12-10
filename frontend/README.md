@@ -20,6 +20,15 @@ npm run dev              # http://localhost:5173
 The app must run on port 5173: the backend only accepts browser requests
 from `http://localhost:5173` (`CORS_ALLOWED_ORIGINS` in `backend/config/settings.py`).
 
+## Share links (link previews)
+
+Clubs share events from **Dashboard → Share**, which gives them a ready-to-paste caption and
+a share link such as `http://127.0.0.1:8000/share/events/5/`. That page is served by Django:
+it carries the Open Graph tags (title, date, poster) that Facebook, Instagram and WhatsApp read,
+then sends visitors on to the React page at `FRONTEND_URL` (set in `backend/.env`, see
+`backend/.env.example`). Social networks can only read the preview once the backend is online
+at a public address; on `127.0.0.1` the link works, but no preview is shown.
+
 ## Scripts
 
 | Command | What it does |
@@ -33,8 +42,10 @@ from `http://localhost:5173` (`CORS_ALLOWED_ORIGINS` in `backend/config/settings
 
 ```
 src/
-├── api/          client.js (axios + automatic token refresh), errors.js (DRF error messages)
+├── api/          client.js (axios + automatic token refresh), errors.js (DRF error messages),
+│                 events.js (events, teams, contests)
 ├── context/      AuthProvider.jsx, useAuth.js, auth-context.js
-├── components/   Navbar, ProtectedRoute, Field, ErrorList, ComingSoon
-└── pages/        Home, Login, Signup, Events, Contests, ... and club/ pages
+├── components/   Navbar, ProtectedRoute, Field, ErrorList, EventCard, CopyButton, ...
+├── utils/        format.js (dates, fees), caption.js (post captions), clipboard.js
+└── pages/        Home, Login, Signup, Events, Contests, ... and club/ pages (incl. ShareEvent)
 ```

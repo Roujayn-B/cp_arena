@@ -13,6 +13,7 @@ import Signup from "./pages/Signup";
 import Dashboard from "./pages/club/Dashboard";
 import EventForm from "./pages/club/EventForm";
 import EventRegistrations from "./pages/club/EventRegistrations";
+import ShareEvent from "./pages/club/ShareEvent";
 
 export default function App() {
   return (
@@ -76,6 +77,14 @@ export default function App() {
             element={
               <ProtectedRoute role="CLUB">
                 <EventRegistrations />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/club/events/:id/share"
+            element={
+              <ProtectedRoute role="CLUB">
+                <ShareEvent />
               </ProtectedRoute>
             }
           />

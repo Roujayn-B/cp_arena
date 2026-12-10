@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ event.title }} · CP Events</title>
+  <meta name="description" content="{{ description }}">
+  <link rel="canonical" href="{{ share_url }}">
+
+  <!-- Open Graph: read by Facebook, Instagram, WhatsApp, LinkedIn, Discord... -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="CP Events">
+  <meta property="og:title" content="{{ event.title }}">
+  <meta property="og:description" content="{{ description }}">
+  <meta property="og:url" content="{{ share_url }}">
+  {% if image_url %}
+  <meta property="og:image" content="{{ image_url }}">
+  <meta property="og:image:alt" content="Poster for {{ event.title }}">
+  <meta name="twitter:card" content="summary_large_image">
+  {% else %}
+  <meta name="twitter:card" content="summary">
+  {% endif %}
+
+  <style>
+    body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+           background: #f6f7fb; color: #1c2030; line-height: 1.5; }
+    main { max-width: 560px; margin: 15vh auto 0; padding: 0 1.25rem; text-align: center; }
+    p { color: #646b80; }
+    a { display: inline-block; margin-top: 0.5rem; padding: 0.55rem 1rem; border-radius: 8px;
+        background: #3355d6; color: #fff; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>{{ event.title }}</h1>
+    <p>{{ when }} · {{ event.location }}</p>
+    <a id="continue" href="{{ event_url }}">Open the event page →</a>
+  </main>
+  <!-- People go straight on to the React page; link-preview bots don't run scripts. -->
+  <script>window.location.replace(document.getElementById("continue").href);</script>
+</body>
+</html>

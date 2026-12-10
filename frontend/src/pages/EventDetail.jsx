@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
 import { getEvent } from "../api/events";
 import { errorMessages } from "../api/errors";
+import CopyButton from "../components/CopyButton";
 import ErrorList from "../components/ErrorList";
 import RegistrationBadge from "../components/RegistrationBadge";
 import { useAuth } from "../context/useAuth";
@@ -118,6 +119,10 @@ export default function EventDetail() {
             </a>
           )}
 
+          {event.is_published && (
+            <CopyButton text={event.share_url} label="Copy link to share" className="btn btn-block" />
+          )}
+
           {isOwner && (
             <div className="owner-actions">
               <Link to={`/club/events/${event.id}/edit`} className="btn">
@@ -125,6 +130,9 @@ export default function EventDetail() {
               </Link>
               <Link to={`/club/events/${event.id}/registrations`} className="btn">
                 Registrations
+              </Link>
+              <Link to={`/club/events/${event.id}/share`} className="btn">
+                Share
               </Link>
             </div>
           )}

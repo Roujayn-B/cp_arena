@@ -13,6 +13,7 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 import os
 from datetime import timedelta
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from dotenv import load_dotenv
 
@@ -169,6 +170,13 @@ CORS_ALLOWED_ORIGINS = ["http://localhost:5173"]  # Vite dev server
 # clist.by API (external contests, Phase 4)
 CLIST_USERNAME = os.getenv("CLIST_USERNAME", "")
 CLIST_API_KEY = os.getenv("CLIST_API_KEY", "")
+
+# Share pages with link previews (Phase 7)
+# Where the React app runs: /share/events/<id>/ sends visitors on to it.
+FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:5173").rstrip("/")
+# Time zone of the dates shown in link previews, e.g. "Africa/Tunis".
+DISPLAY_TIME_ZONE = os.getenv("DISPLAY_TIME_ZONE", "UTC")
+ZoneInfo(DISPLAY_TIME_ZONE)  # stops the server at startup if the name is wrong
 
 
 # Email
