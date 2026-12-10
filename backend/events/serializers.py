@@ -1,0 +1,86 @@
+from django.db import transaction
+from django.db.models import Q
+from rest_framework import serializers
+from .codeforces import verify_cf_handles
+from .models import Event, Team, TeamMember
+
+
+class EventSerializer(serializers.ModelSerializer):
+    club_name = serializers.CharField(source="club.name", read_only=True)
+    teams_count = serializers.IntegerField(read_only=True)
+    is_registration_open = serializers.BooleanField(read_only=True)
+
+    class Meta:
+        model = Event
+        fields = ["id", "club", "club_name", "title", "description", "rules",
+                  "start_at", "duration_minutes", "registration_deadline", "location",
+                  "fee", "fee_details", "max_teams", "poster", "social_post_url",
+                  "is_published", "teams_count", "is_registration_open", "created_at"]
+        read_only_fields = ["club", "created_at"]
+
+    def validate(self, attrs):
+        start = attrs.get("start_at", getattr(self.instance, "start_at", None))
+        deadline = attrs.get("registration_deadline",
+                             getattr(self.instance, "registration_deadline", None))
+        if start and deadline and deadline > start:
+            raise serializers.ValidationError(
+                {"registration_deadline": "Must be before the contest starts."})
+        return attrs
+
+
+class TeamMemberSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = TeamMember
+        fields = ["id", "first_name", "last_name", "codeforces_handle",
+                  "university", "email", "phone", "is_club_member"]
+
+
+class TeamSerializer(serializers.ModelSerializer):
+    members = TeamMemberSerializer(many=True)
+    event_title = serializers.CharField(source="event.title", read_only=True)
+
+    class Meta:
+        model = Team
+        fields = ["id", "event", "event_title", "name", "size", "status",
+                  "members", "created_at"]
+        read_only_fields = ["event", "status", "created_at"]
+
+    def validate(self, attrs):
+        event = self.context["event"]
+        members = attrs["members"]
+
+        if len(members) != attrs["size"]:
+            raise serializers.ValidationError("Number of members must equal team size.")
+        if not event.is_registration_open:
+            raise serializers.ValidationError("Registration is closed for this event.")
+
+        active = event.teams.exclude(status=Team.Status.CANCELLED)
+        if event.max_teams and active.count() >= event.max_teams:
+            raise serializers.ValidationError("This event is full.")
+        if active.filter(name__iexact=attrs["name"]).exists():
+            raise serializers.ValidationError({"name": "Team name already taken."})
+
+        handles = [m["codeforces_handle"].strip() for m in members]
+        if len({h.lower() for h in handles}) != len(handles):
+            raise serializers.ValidationError("Duplicate Codeforces handle inside the team.")
+
+        q = Q()
+        for h in handles:
+            q |= Q(codeforces_handle__iexact=h)
+        taken = TeamMember.objects.filter(team__event=event).exclude(
+            team__status=Team.Status.CANCELLED).filter(q)
+        if taken.exists():
+            raise serializers.ValidationError(
+                f"Already registered in this event: {taken.first().codeforces_handle}")
+
+        ok, msg = verify_cf_handles(handles)
+        if not ok:
+            raise serializers.ValidationError({"members": msg})
+        return attrs
+
+    @transaction.atomic
+    def create(self, validated_data):
+        members = validated_data.pop("members")
+        team = Team.objects.create(**validated_data)
+        TeamMember.objects.bulk_create([TeamMember(team=team, **m) for m in members])
+        return team
