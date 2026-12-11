@@ -17,7 +17,7 @@ export default function Navbar() {
       <nav className="container navbar-inner">
         <Link to="/" className="brand">
           <span className="brand-balloon" aria-hidden="true" />
-          CP Events
+          CP Arena
         </Link>
 
         <div className="nav-links">

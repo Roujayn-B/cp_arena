@@ -109,14 +109,14 @@ function EventFormFields({ event }) {
       </Field>
 
       <div className="form-row">
-        <Field label="Start (date & time)" error={errors.start_at}>
+        <Field label="Start" error={errors.start_at}>
           <input
             type="datetime-local"
             {...register("start_at", {
               required: "Start date is required.",
               validate: (value) =>
                 (isEdit && !getFieldState("start_at").isDirty) ||
-                new Date(value) > new Date() ||
+                new Date(fromInputDateTime(value)) > new Date() ||
                 "Must be in the future.",
             })}
           />
@@ -141,7 +141,9 @@ function EventFormFields({ event }) {
               required: "Registration deadline is required.",
               validate: (value) => {
                 const start = getValues("start_at");
-                return !start || new Date(value) <= new Date(start) || "Must be before the contest starts.";
+                return (
+                  !start || fromInputDateTime(value) <= fromInputDateTime(start) || "Must be before the contest starts."
+                );
               },
             })}
           />

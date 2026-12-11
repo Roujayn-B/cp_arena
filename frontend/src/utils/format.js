@@ -1,19 +1,28 @@
 import dayjs from "dayjs";
 import relativeTime from "dayjs/plugin/relativeTime";
+import timezone from "dayjs/plugin/timezone";
+import utc from "dayjs/plugin/utc";
 
 dayjs.extend(relativeTime);
+dayjs.extend(utc);
+dayjs.extend(timezone);
+
+// Every date in the app is shown and entered in Tunisia time, wherever the visitor is.
+// Must match TIME_ZONE in backend/config/settings.py.
+export const APP_TIME_ZONE = "Africa/Tunis";
+const inAppZone = (iso) => dayjs(iso).tz(APP_TIME_ZONE);
 
 // Must match REST_FRAMEWORK["PAGE_SIZE"] in backend/config/settings.py
 export const PAGE_SIZE = 12;
 
-// ---- dates (the API sends UTC, these show the user's local time) -----------
-export const formatDateTime = (iso) => dayjs(iso).format("ddd D MMM YYYY, HH:mm");
-export const formatDate = (iso) => dayjs(iso).format("D MMM YYYY");
-export const formatShortDateTime = (iso) => dayjs(iso).format("ddd D MMM · HH:mm");
+// ---- dates (shown in Tunisia time) ------------------------------------------
+export const formatDateTime = (iso) => inAppZone(iso).format("ddd D MMM YYYY, HH:mm");
+export const formatDate = (iso) => inAppZone(iso).format("D MMM YYYY");
+export const formatShortDateTime = (iso) => inAppZone(iso).format("ddd D MMM · HH:mm");
 export const fromNow = (iso) => dayjs(iso).fromNow();
 // For the big date blocks: "07" and "Dec 2026 · 14:00"
-export const dayOfMonth = (iso) => dayjs(iso).format("DD");
-export const monthYearTime = (iso) => dayjs(iso).format("MMM YYYY · HH:mm");
+export const dayOfMonth = (iso) => inAppZone(iso).format("DD");
+export const monthYearTime = (iso) => inAppZone(iso).format("MMM YYYY · HH:mm");
 
 // A duration in milliseconds as "1d 04h", "3h 12m" or "12m"
 export function formatCountdown(ms) {
@@ -27,9 +36,10 @@ export function formatCountdown(ms) {
   return `${rest}m`;
 }
 
-// <input type="datetime-local"> works with "YYYY-MM-DDTHH:mm" in local time
-export const toInputDateTime = (iso) => (iso ? dayjs(iso).format("YYYY-MM-DDTHH:mm") : "");
-export const fromInputDateTime = (value) => new Date(value).toISOString();
+// <input type="datetime-local"> works with "YYYY-MM-DDTHH:mm" strings
+// (the value typed in the form is Tunisia time, whatever the computer's time zone)
+export const toInputDateTime = (iso) => (iso ? inAppZone(iso).format("YYYY-MM-DDTHH:mm") : "");
+export const fromInputDateTime = (value) => dayjs.tz(value, APP_TIME_ZONE).toISOString();
 
 export function formatDuration(minutes) {
   const total = Math.round(minutes);

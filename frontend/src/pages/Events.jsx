@@ -65,10 +65,7 @@ export default function Events() {
 
   return (
     <section>
-      <PageHeader
-        title="Events"
-        lead="Contests run by competitive programming clubs. Pick one and register your team."
-      />
+      <PageHeader title="Events" />
       <div className="filters">
         <form className="toolbar" role="search" onSubmit={onSearch}>
           <input

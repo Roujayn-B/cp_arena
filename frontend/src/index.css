@@ -1,5 +1,5 @@
 /* =====================================================================
-   CP Events — "scoreboard" design
+   CP Arena — "scoreboard" design
    Cream paper with a dot grid, black ink lines, hard offset shadows,
    tomato / lime / blue accents (ICPC balloon colours).
    Fonts: Big Shoulders Display (titles), Martian Mono (labels, data),
@@ -1273,7 +1273,7 @@ input[type="radio"] {
 /* ---------- home ---------- */
 .hero {
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.85fr);
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.9fr);
   align-items: center;
   gap: 3rem;
   padding: 1rem 0 2rem;
@@ -1333,128 +1333,132 @@ input[type="radio"] {
   font: 900 3rem/1 var(--font-display);
 }
 
-/* the tilted scoreboard */
-.board {
+/* "Problem A": how registration works, as a contest problem statement */
+.statement {
   background: var(--paper-2);
   border: var(--line);
   box-shadow: 8px 8px 0 var(--ink);
-  transform: rotate(1.75deg);
+  transform: rotate(1.5deg);
   animation: drop 0.7s 0.2s cubic-bezier(0.2, 0.7, 0.3, 1.2) backwards;
+  font-size: 0.86rem;
+  line-height: 1.5;
 }
 
-.board-head {
+.statement-bar {
   display: flex;
   justify-content: space-between;
   gap: 1rem;
-  padding: 0.7rem 1rem;
+  padding: 0.6rem 1rem;
   background: var(--ink);
   color: var(--paper);
-  font: 650 0.66rem var(--font-mono);
+  font: 700 0.68rem var(--font-mono);
   font-stretch: 87.5%;
   text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
-.board-tag {
+.statement-tag {
   color: var(--lime);
 }
 
-.board-rows {
-  list-style: none;
-  margin: 0;
-  padding: 0 1rem;
+.statement-body {
+  padding: 1rem 1.15rem 0.25rem;
 }
 
-.board-rows li {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: 0.85rem;
-  padding: 0.8rem 0;
-  border-bottom: var(--line);
+.statement-body p {
+  margin: 0 0 0.6rem;
 }
 
-.board-rank {
+.statement-header {
+  margin-bottom: 0.9rem;
+  padding-bottom: 0.8rem;
+  border-bottom: 1.5px dashed var(--ink-3);
+  text-align: center;
+}
+
+.statement-body .statement-title {
+  margin: 0 0 0.3rem;
   font: 900 1.9rem/1 var(--font-display);
-  min-width: 1.1rem;
+  text-transform: uppercase;
 }
 
-.board-title {
-  display: grid;
-  font-weight: 750;
-  text-decoration: none;
-  overflow-wrap: anywhere;
-}
-
-.board-title span {
-  font: 0.62rem var(--font-mono);
-  font-stretch: 87.5%;
-  color: var(--ink-2);
-}
-
-.board-title:hover {
-  color: var(--tomato-ink);
-}
-
-.board-count {
-  font: 650 0.66rem var(--font-mono);
-}
-
-.board-empty,
-.board-foot {
+.statement-body .statement-limits {
   margin: 0;
-  padding: 0.8rem 1rem;
-  font: 0.66rem var(--font-mono);
+  font: 0.62rem/1.6 var(--font-mono);
   font-stretch: 87.5%;
   color: var(--ink-2);
 }
 
-.balloons {
-  display: flex;
-  gap: 0.2rem;
+.statement var {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  font-style: italic;
 }
 
-.balloon {
-  width: 0.72rem;
-  height: 0.86rem;
-  border: 1.5px dashed var(--ink-3);
-  border-radius: 50% 50% 50% 50% / 45% 45% 55% 55%;
-}
-
-.balloon[class*="balloon-"] {
-  border: 1.5px solid var(--ink);
-  animation: pop 0.4s cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
-}
-
-.balloon:nth-child(2) {
-  animation-delay: 0.05s;
-}
-
-.balloon:nth-child(3) {
-  animation-delay: 0.1s;
-}
-
-.balloon:nth-child(4) {
-  animation-delay: 0.15s;
-}
-
-.balloon:nth-child(5) {
-  animation-delay: 0.2s;
-}
-
-.balloon-tomato {
-  background: var(--tomato);
-}
-
-.balloon-lime {
+.statement code {
+  padding: 0 0.25em;
   background: var(--lime);
+  font: 600 0.8em var(--font-mono);
 }
 
-.balloon-blue {
-  background: var(--blue);
+.statement-body .statement-section {
+  margin: 0.85rem 0 0.25rem;
+  font: 700 0.66rem var(--font-mono);
+  font-stretch: 87.5%;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
 }
 
-.balloon-ink {
-  background: var(--ink);
+.statement-samples {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 0.6rem;
+  margin-bottom: 0.75rem;
+}
+
+.sample {
+  border: 1.5px solid var(--ink);
+  background: var(--paper);
+}
+
+.sample-label {
+  display: block;
+  padding: 0.2rem 0.5rem;
+  border-bottom: 1.5px solid var(--ink);
+  font: 600 0.58rem var(--font-mono);
+  font-stretch: 87.5%;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+
+.sample pre {
+  margin: 0;
+  padding: 0.45rem 0.5rem;
+  overflow-x: auto;
+  font: 0.66rem/1.55 var(--font-mono);
+  font-stretch: 87.5%;
+}
+
+.statement-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1.15rem;
+  border-top: var(--line);
+}
+
+/* the verdict, stamped on at an angle */
+.verdict-stamp {
+  padding: 0.25rem 0.6rem;
+  border: 2px solid var(--ink);
+  background: var(--lime);
+  font: 800 0.72rem var(--font-mono);
+  font-stretch: 87.5%;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  transform: rotate(-4deg);
+  animation: stamp 0.45s 0.9s cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
 }
 
 .home-section {
@@ -1480,9 +1484,15 @@ input[type="radio"] {
     grid-template-columns: 1fr;
   }
 
-  .board {
+  .statement {
+    max-width: 520px;
     transform: rotate(1deg);
-    max-width: 480px;
+  }
+}
+
+@media (max-width: 640px) {
+  .statement {
+    box-shadow: 5px 5px 0 var(--ink);
   }
 }
 
@@ -1804,27 +1814,30 @@ input[type="radio"] {
     box-shadow: 4px 4px 0 var(--ink);
   }
 
-  .board {
-    box-shadow: 5px 5px 0 var(--ink);
-  }
-
   .section-head {
     flex-wrap: wrap;
   }
 }
 
 /* ---------- motion ---------- */
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(14px);
-  }
-}
-
 @keyframes drop {
   from {
     opacity: 0;
     transform: rotate(-4deg) translateY(-24px);
+  }
+}
+
+@keyframes stamp {
+  from {
+    opacity: 0;
+    transform: rotate(-14deg) scale(1.8);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
   }
 }
 
@@ -1837,13 +1850,6 @@ input[type="radio"] {
 @keyframes fill {
   from {
     transform: scaleX(0);
-  }
-}
-
-@keyframes pop {
-  from {
-    transform: scale(0.2) translateY(6px);
-    opacity: 0;
   }
 }
 

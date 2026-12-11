@@ -14,7 +14,7 @@ function shorten(text, max) {
 }
 
 // Ready-to-paste text for a Facebook / Instagram post about the event.
-// Dates are in the club's local time (the browser's time zone).
+// Dates are in Tunisia time (see APP_TIME_ZONE in format.js).
 export function buildCaption(event) {
   const teams = event.max_teams != null ? `Teams of 1 to 3 · ${event.max_teams} teams max` : "Teams of 1 to 3";
   const lines = [

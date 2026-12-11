@@ -1,6 +1,6 @@
-# CP Events — frontend
+# CP Arena — frontend
 
-React (Vite) app for the CP Events platform. It talks to the Django API in `../backend`.
+React (Vite) app for the CP Arena platform. It talks to the Django API in `../backend`.
 
 ## Run in development
 

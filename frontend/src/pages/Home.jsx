@@ -3,57 +3,8 @@ import { Link } from "react-router-dom";
 import { contestsQuery, getEvents } from "../api/events";
 import ContestTable from "../components/ContestTable";
 import EventCard from "../components/EventCard";
+import ProblemCard from "../components/ProblemCard";
 import { useAuth } from "../context/useAuth";
-import { formatShortDateTime } from "../utils/format";
-
-const BALLOON_COLORS = ["tomato", "lime", "blue", "ink", "tomato"];
-
-// Five ICPC-style balloons that fill up as teams register.
-function Balloons({ event }) {
-  const filled = event.max_teams
-    ? Math.min(5, Math.ceil((event.teams_count / event.max_teams) * 5))
-    : Math.min(5, event.teams_count);
-  return (
-    <span className="balloons" aria-hidden="true">
-      {BALLOON_COLORS.map((color, i) => (
-        <span key={i} className={`balloon${i < filled ? ` balloon-${color}` : ""}`} />
-      ))}
-    </span>
-  );
-}
-
-// The tilted "scoreboard" next to the hero title: the next three events.
-function Board({ events }) {
-  return (
-    <aside className="board" aria-label="Next on campus">
-      <header className="board-head">
-        <span>Next on campus</span>
-        <span className="board-tag">Live board</span>
-      </header>
-      {events.length === 0 ? (
-        <p className="board-empty">No events on the board yet.</p>
-      ) : (
-        <ol className="board-rows">
-          {events.map((event, i) => (
-            <li key={event.id}>
-              <span className="board-rank">{i + 1}</span>
-              <Link to={`/events/${event.id}`} className="board-title">
-                {event.title}
-                <span>{formatShortDateTime(event.start_at)}</span>
-              </Link>
-              <Balloons event={event} />
-              <span className="board-count">
-                {event.teams_count}
-                {event.max_teams != null && `/${event.max_teams}`}
-              </span>
-            </li>
-          ))}
-        </ol>
-      )}
-      <p className="board-foot">Balloons fill up as teams register.</p>
-    </aside>
-  );
-}
 
 export default function Home() {
   const { user } = useAuth();
@@ -67,7 +18,6 @@ export default function Home() {
     <>
       <section className="hero">
         <div className="hero-copy">
-          <p className="eyebrow">Campus contests · online rounds · one board</p>
           <h1 className="hero-title">
             <span>Assemble</span> <mark>your team.</mark>
           </h1>
@@ -110,10 +60,10 @@ export default function Home() {
             </dl>
           )}
         </div>
-        {data && <Board events={upcoming} />}
+        <ProblemCard />
       </section>
 
-      {upcoming.length > 0 && (
+      {data && (
         <section className="home-section">
           <div className="section-head">
             <h2>Next events</h2>
@@ -121,11 +71,15 @@ export default function Home() {
               View all →
             </Link>
           </div>
-          <div className="event-grid">
-            {upcoming.map((event, i) => (
-              <EventCard key={event.id} event={event} index={i} />
-            ))}
-          </div>
+          {upcoming.length === 0 ? (
+            <p className="empty">No upcoming events yet. Clubs publish them here, check back soon.</p>
+          ) : (
+            <div className="event-grid">
+              {upcoming.map((event, i) => (
+                <EventCard key={event.id} event={event} index={i} />
+              ))}
+            </div>
+          )}
         </section>
       )}
 

@@ -120,7 +120,7 @@ AUTH_PASSWORD_VALIDATORS = [
 
 LANGUAGE_CODE = 'en-us'
 
-TIME_ZONE = 'UTC'
+TIME_ZONE = 'Africa/Tunis'
 
 USE_I18N = True
 
@@ -175,7 +175,7 @@ CLIST_API_KEY = os.getenv("CLIST_API_KEY", "")
 # Where the React app runs: /share/events/<id>/ sends visitors on to it.
 FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:5173").rstrip("/")
 # Time zone of the dates shown in link previews, e.g. "Africa/Tunis".
-DISPLAY_TIME_ZONE = os.getenv("DISPLAY_TIME_ZONE", "UTC")
+DISPLAY_TIME_ZONE = os.getenv("DISPLAY_TIME_ZONE", TIME_ZONE)
 ZoneInfo(DISPLAY_TIME_ZONE)  # stops the server at startup if the name is wrong
 
 

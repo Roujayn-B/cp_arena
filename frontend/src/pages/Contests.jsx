@@ -18,10 +18,7 @@ export default function Contests() {
 
   return (
     <section>
-      <PageHeader
-        title="Online contests"
-        lead="Upcoming rounds on the big judges. Times are shown in your local time zone."
-      />
+      <PageHeader title="Online contests" />
 
       {isPending && <p className="muted">Loading contests…</p>}
       {error && <ErrorList messages={errorMessages(error)} />}

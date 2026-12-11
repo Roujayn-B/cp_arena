@@ -31,7 +31,7 @@ export default function Footer() {
     <footer className="site-footer">
       {showCta && <CtaBand user={user} />}
       <div className="container footer-inner">
-        <span>© {YEAR} CP Events</span>
+        <span>© {YEAR} CP Arena</span>
         <nav aria-label="Footer">
           <Link to="/events">Events</Link>
           <Link to="/contests">Contests</Link>
