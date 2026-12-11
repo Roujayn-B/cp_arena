@@ -1,16 +1,25 @@
 import csv
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Count, Q
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import mixins, permissions, status, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from accounts.permissions import IsEventOwner, IsParticipant, IsVerifiedClub
+from config.throttling import RecordedAttempts
 from .emails import send_registration_emails, send_status_email
 from .models import Event, Team
 from .serializers import EventSerializer, TeamSerializer, TeamStatusSerializer
+
+
+def csv_cell(value):
+    """Spreadsheet apps run cells starting with = + - @ as formulas (e.g. a team named
+    =HYPERLINK(...) could leak other teams' data). A leading ' makes them plain text."""
+    text = str(value)
+    return "'" + text if text.startswith(("=", "+", "-", "@", "\t", "\r")) else text
 
 
 class EventViewSet(viewsets.ModelViewSet):
@@ -52,17 +61,33 @@ class EventViewSet(viewsets.ModelViewSet):
     def perform_create(self, serializer):
         serializer.save(club=self.request.user.club_profile)
 
-    # throttle_scope: at most "team_register" registrations per user (settings.py)
-    @action(detail=True, methods=["post"], throttle_scope="team_register")
+    # Rate limits (settings.py): "team_register_attempts" counts every attempt (throttle_scope),
+    # "team_register" only successful registrations, so fixing typos doesn't use up the day.
+    @action(detail=True, methods=["post"], throttle_scope="team_register_attempts")
     def register(self, request, pk=None):
-        with transaction.atomic():
-            # lock the event row so two teams can't take the last spot simultaneously
-            event = Event.objects.select_for_update().get(pk=self.get_object().pk)
-            s = TeamSerializer(data=request.data, context={"event": event, "request": request})
-            s.is_valid(raise_exception=True)
-            team = s.save(event=event, registered_by=request.user)
-            # only once the team is really saved
-            transaction.on_commit(lambda: send_registration_emails(team))
+        quota = RecordedAttempts("team_register", str(request.user.pk))
+        if not quota.allow_request():
+            self.throttled(request, quota.wait())
+        event = self.get_object()
+        # 1) Every check, including the Codeforces lookup (online, can take seconds), BEFORE
+        #    the transaction: holding the database lock during it froze the whole site.
+        TeamSerializer(data=request.data, context={"event": event, "request": request}).is_valid(
+            raise_exception=True)
+        try:
+            with transaction.atomic():
+                # 2) Lock the event, then redo the quick database checks (full, name or handle
+                #    taken, one team per account): something may have changed in the meantime.
+                event = Event.objects.select_for_update().get(pk=event.pk)
+                s = TeamSerializer(data=request.data, context={"event": event, "request": request,
+                                                               "handles_verified": True})
+                s.is_valid(raise_exception=True)
+                team = s.save(event=event, registered_by=request.user)
+                # only once the team is really saved
+                transaction.on_commit(lambda: send_registration_emails(team))
+        except IntegrityError:
+            # another team took the same name at the same moment (database constraint)
+            raise ValidationError({"name": ["Team name already taken."]}) from None
+        quota.record()
         return Response(s.data, status=status.HTTP_201_CREATED)
 
     @action(detail=True, methods=["get"])
@@ -94,9 +119,10 @@ class EventViewSet(viewsets.ModelViewSet):
                     "University", "Email", "Phone", "Club member"])
         for team in event.teams.prefetch_related("members"):
             for m in team.members.all():
-                w.writerow([team.name, team.status, m.first_name, m.last_name,
-                            m.codeforces_handle, m.university, m.email, m.phone,
-                            "Yes" if m.is_club_member else "No"])
+                w.writerow([csv_cell(v) for v in (
+                    team.name, team.status, m.first_name, m.last_name,
+                    m.codeforces_handle, m.university, m.email, m.phone,
+                    "Yes" if m.is_club_member else "No")])
         return resp
 
 

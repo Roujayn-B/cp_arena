@@ -53,9 +53,11 @@ class AccountsTests(Base):
 
 class RateLimitTests(Base):
     def test_login_is_rate_limited(self):
+        # every attempt from one address counts (different accounts: the per-account
+        # limits on failed logins are tested in config/tests.py)
         limit = rate_limit("login")
-        bad = {"email": "alice@x.com", "password": "wrong"}
-        for _ in range(limit):
+        for i in range(limit):
+            bad = {"email": f"u{i}@x.com", "password": "wrong"}
             self.assertEqual(self.client.post("/api/auth/token/", bad, format="json").status_code, 401)
         r = self.client.post("/api/auth/token/", {"email": "alice@x.com", "password": PW}, format="json")
         self.assertEqual(r.status_code, 429)         # even the right password waits

@@ -7,7 +7,9 @@ registration or status change still goes through.
 import logging
 
 from django.conf import settings
+from django.core.cache import cache
 from django.core.mail import EmailMessage, mailers
+from django.utils import timezone
 
 from .models import Team
 from .share import format_when
@@ -25,9 +27,35 @@ def _event_lines(event):
     ]
 
 
-def _send(team, subject, intro, outro):
+def _counter(name):
+    return f"emails:{name}:{timezone.localdate().isoformat()}"
+
+
+def _within_caps(team, count, account):
+    """False (and a log line) if sending `count` more emails today would pass a cap."""
+    caps = [(_counter("all"), settings.EMAIL_DAILY_LIMIT, "daily email limit")]
+    if account is not None:
+        caps.append((_counter(f"account:{account.pk}"), settings.EMAILS_PER_ACCOUNT_PER_DAY,
+                     f"email limit of account {account.pk}"))
+    for key, limit, label in caps:
+        if cache.get(key, 0) + count > limit:
+            logger.warning("Not sending %d emails for team %s: %s reached", count, team.pk, label)
+            return False
+    return True
+
+
+def _count(count, account):
+    keys = [_counter("all")] + ([_counter(f"account:{account.pk}")] if account is not None else [])
+    for key in keys:
+        cache.set(key, cache.get(key, 0) + count, 2 * 24 * 3600)
+
+
+def _send(team, subject, intro, outro, account=None):
+    """account: who made the site send this (registrations), counted against their daily cap."""
     event = team.event
     members = list(team.members.all())
+    if not _within_caps(team, len(members), account):
+        return
     roster = ", ".join(f"{m.first_name} {m.last_name}" for m in members)
     messages = []
     for m in members:
@@ -48,6 +76,8 @@ def _send(team, subject, intro, outro):
         mailers.default.send_messages(messages)
     except Exception:   # noqa: BLE001 - a mail problem must not undo the registration
         logger.exception("Could not send %r to team %s", subject, team.pk)
+        return
+    _count(len(messages), account)
 
 
 def send_registration_emails(team):
@@ -58,6 +88,7 @@ def send_registration_emails(team):
               "The organising club will confirm it (for example once the fee is paid).",
         outro="You get this email because you are listed as a member of this team. "
               "If that's a mistake, contact the organising club.",
+        account=team.registered_by,
     )
 
 

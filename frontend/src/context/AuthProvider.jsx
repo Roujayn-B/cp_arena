@@ -65,9 +65,13 @@ export default function AuthProvider({ children }) {
   );
 
   const logout = useCallback(() => {
+    const refresh = tokens.refresh;
     tokens.clear();
     setUser(null);
     queryClient.clear();
+    // Revoke the refresh token on the server too, so a copied token stops working.
+    // Fire-and-forget: the user is logged out locally even if this request fails.
+    if (refresh) api.post("/auth/logout/", { refresh }, { skipAuth: true }).catch(() => {});
   }, [queryClient]);
 
   const refreshUser = useCallback(async () => {

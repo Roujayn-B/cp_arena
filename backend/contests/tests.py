@@ -75,3 +75,19 @@ class SyncContestsTests(APITestCase):
         ExternalContest.objects.create(platform="codeforces", external_id="2", name="Soon", url="https://e.com/2",
                                        start_at=NOW + timedelta(hours=1), duration_seconds=1)
         self.assertEqual([c["name"] for c in self.client.get("/api/contests/").json()], ["Soon"])
+
+    @override_settings(CLIST_USERNAME="user", CLIST_API_KEY="key")
+    def test_unsafe_links_from_other_sites_are_skipped(self):
+        start = (NOW + timedelta(days=4)).strftime("%Y-%m-%dT%H:%M:%S")
+        clist = {"objects": [
+            {"id": 1, "event": "Script", "href": "javascript:alert(1)", "start": start, "duration": 60},
+            {"id": 2, "event": "Plain http", "href": "http://atcoder.jp/contests/x", "start": start, "duration": 60},
+            {"id": 3, "event": "Good", "href": "https://atcoder.jp/contests/abc1", "start": start, "duration": 60}]}
+        err = mock.MagicMock()
+        with mock.patch("contests.providers.requests.get") as get, \
+             mock.patch("contests.providers.requests.post", return_value=fake_resp({"data": {"upcomingContests": []}})):
+            get.side_effect = lambda url, **kw: fake_resp({"status": "OK", "result": []}) if "codeforces" in url \
+                else fake_resp(clist)
+            sync(stderr=err)
+        self.assertEqual(set(ExternalContest.objects.values_list("name", flat=True)), {"Good"})
+        self.assertIn("unsafe link", str(err.write.call_args_list))

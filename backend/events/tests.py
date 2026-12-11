@@ -106,7 +106,7 @@ class RegistrationTests(Base):
     def test_sizes_1_2_3_and_all_member_fields_saved(self):
         for i, n in enumerate([1, 2, 3]):
             ms = [member(f"M{i}{j}", f"h{i}{j}", is_club_member=(j == 0)) for j in range(n)]
-            r = self.register(self.alice, self.eid, team(f"Team{n}", *ms))
+            r = self.register(self.participant(f"p{i}"), self.eid, team(f"Team{n}", *ms))
             self.assertEqual(r.status_code, 201, r.data)
         m = TeamMember.objects.get(codeforces_handle="h20")
         self.assertEqual((m.first_name, m.last_name, m.university, m.email, m.phone, m.is_club_member),
@@ -147,8 +147,9 @@ class RegistrationTests(Base):
             Team.objects.create(event=ev, registered_by=self.bob, name="DUP", size=1)
 
     def test_full_event_and_cancel(self):
-        for i in range(3):
-            self.assertEqual(self.register(self.alice, self.eid, team(f"T{i}", member("A", f"h{i}"))).status_code, 201)
+        users = [self.alice, self.participant("p1"), self.participant("p2")]
+        for i, user in enumerate(users):
+            self.assertEqual(self.register(user, self.eid, team(f"T{i}", member("A", f"h{i}"))).status_code, 201)
         r = self.register(self.bob, self.eid, team("Late", member("B", "late")))
         self.assertEqual(r.status_code, 400)
         self.assertIn("full", str(r.data))
@@ -267,12 +268,13 @@ class TeamStatusTests(Base):
 
     def test_cancel_frees_the_spot_and_cannot_be_undone(self):
         self.register(self.bob, self.eid, team("Beta", member("Bo", "h3")))
-        self.assertEqual(self.register(self.bob, self.eid, team("Gamma", member("Ga", "h4"))).status_code, 400)  # full
+        carol = self.participant("carol")
+        self.assertEqual(self.register(carol, self.eid, team("Gamma", member("Ga", "h4"))).status_code, 400)  # full
         mail.outbox.clear()
         self.assertEqual(self.set_status(self.club, "CANCELLED").status_code, 200)
         self.assertTrue(mail.outbox[0].subject.startswith("Cancelled: Alpha"))
         self.assertEqual(self.client.get(f"/api/events/{self.eid}/").data["teams_count"], 1)
-        self.assertEqual(self.register(self.bob, self.eid, team("Gamma", member("Ga", "h4"))).status_code, 201)
+        self.assertEqual(self.register(carol, self.eid, team("Gamma", member("Ga", "h4"))).status_code, 201)
         for status in ("PENDING", "CONFIRMED"):
             r = self.set_status(self.club, status)
             self.assertEqual(r.status_code, 400)
@@ -347,13 +349,14 @@ class RegistrationEmailTests(Base):
 
 class RegistrationRateLimitTests(Base):
     def test_registrations_are_rate_limited_per_user(self):
-        eid = self.make_event()
         limit = rate_limit("team_register")
+        events = [self.make_event(title=f"Cup {i}") for i in range(limit + 1)]
         for i in range(limit):
-            self.register(self.alice, eid, team(f"T{i}", member("A", f"a{i}")))
-        r = self.register(self.alice, eid, team("Late", member("A", "late")))
+            r = self.register(self.alice, events[i], team(f"T{i}", member("A", f"a{i}")))
+            self.assertEqual(r.status_code, 201, r.data)
+        r = self.register(self.alice, events[limit], team("Late", member("A", "late")))
         self.assertEqual(r.status_code, 429)
-        self.assertEqual(self.register(self.bob, eid, team("Bob", member("B", "b1"))).status_code, 201)  # others unaffected
+        self.assertEqual(self.register(self.bob, events[limit], team("Bob", member("B", "b1"))).status_code, 201)
 
 
 # ------------------------------------------------------------------ share pages (Phase 7)

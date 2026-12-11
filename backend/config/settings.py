@@ -15,25 +15,53 @@ from datetime import timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-# Read variables from backend/.env (if it exists) into os.environ
+# Read variables from backend/.env (if it exists) into os.environ.
+# Variables already set (e.g. on the hosting platform) win over the file.
 load_dotenv(BASE_DIR / ".env")
 
 
-# Quick-start development settings - unsuitable for production
-# See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
+def env_bool(name, default=False):
+    return os.getenv(name, str(default)).strip().lower() in ("1", "true", "yes", "on")
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-m@45)zxp4@_l(v-3__f*&4d17%_k(!lklivm@)(p0jtoyq9bh7'
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+def env_list(name, default=""):
+    """Comma-separated list, e.g. "cparena.tn,www.cparena.tn"."""
+    return [item.strip() for item in os.getenv(name, default).split(",") if item.strip()]
 
-ALLOWED_HOSTS = []
+
+# Security-sensitive settings come from the environment, never from this file.
+# Deployment checklist: https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
+
+# Signs sessions, password-reset links and the JWT login tokens: whoever knows it
+# can log in as anyone. Generate one per machine (see .env.example).
+SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "")
+if not SECRET_KEY:
+    raise ImproperlyConfigured(
+        "DJANGO_SECRET_KEY is not set. Add it to backend/.env (see backend/.env.example).")
+
+# Off unless DJANGO_DEBUG=True: debug pages show code, settings and SQL to anyone.
+DEBUG = env_bool("DJANGO_DEBUG", False)
+
+# In production, refuse guessable keys ("changeme"...), with the same rules as Django's
+# deployment check (security.W009): 50+ characters, 5+ different ones, not a sample key.
+if not DEBUG and (len(SECRET_KEY) < 50 or len(set(SECRET_KEY)) < 5
+                  or SECRET_KEY.startswith("django-insecure-")):
+    raise ImproperlyConfigured(
+        "DJANGO_SECRET_KEY is too weak for production: generate one with the command in "
+        "backend/.env.example (50+ random characters).")
+
+ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
+
+# How many proxies (load balancer, hosting platform) sit in front of Django.
+# 0 locally. Used to find the visitor's real IP address for the rate limits: with the
+# wrong value, anyone can fake their address with an X-Forwarded-For header.
+NUM_PROXIES = int(os.getenv("DJANGO_NUM_PROXIES") or 0)
 
 
 # Application definition
@@ -52,6 +80,8 @@ INSTALLED_APPS = [
     "accounts",
     "events",
     "contests",
+    # revoked refresh tokens (logout, rotation)
+    "rest_framework_simplejwt.token_blacklist",
 ]
 
 MIDDLEWARE = [
@@ -92,6 +122,12 @@ DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
         'NAME': BASE_DIR / 'db.sqlite3',
+        'OPTIONS': {
+            # take the write lock when a transaction starts: two registrations for the
+            # last spot then wait for each other instead of failing with "database is locked"
+            'transaction_mode': 'IMMEDIATE',
+            'timeout': 20,
+        },
     }
 }
 
@@ -158,25 +194,76 @@ REST_FRAMEWORK = {
     "PAGE_SIZE": 12,
     # Rate limits (Phase 8). Only views with a throttle_scope are limited.
     # Logged-out requests are counted per IP address: a whole campus Wi-Fi can share
-    # one, so the signup and login limits are generous. Registrations count per user.
-    "DEFAULT_THROTTLE_CLASSES": ["rest_framework.throttling.ScopedRateThrottle"],
+    # one, so the signup and login limits are generous. Registrations count per user,
+    # and also cap the emails one account can make the site send (up to 3 per team).
+    # An IPv6 /64 counts as one address (config/throttling.py).
+    "DEFAULT_THROTTLE_CLASSES": ["config.throttling.ScopedThrottle"],
     "DEFAULT_THROTTLE_RATES": {
-        "login": "20/minute",
+        "login": "20/minute",                    # every login attempt, per address
+        "login_account": "50/hour",              # FAILED logins per account, all addresses together
+        "login_account_address": "10/15m",       # FAILED logins per account from one address
         "signup": "50/hour",
-        "team_register": "20/hour",
+        "team_register": "10/day",               # SUCCESSFUL registrations per user
+        "team_register_attempts": "30/hour",     # every registration attempt per user
+        "admin_login": "10/minute",              # Django admin: every POST, per address
+        "admin_login_user": "50/hour",           # Django admin: FAILED logins per username
+        "admin_login_user_address": "10/15m",    # ... per username from one address
     },
+    "NUM_PROXIES": NUM_PROXIES,
+    # logs refused (403) and rate-limited (429) requests
+    "EXCEPTION_HANDLER": "config.security.exception_handler",
 }
 
 # JWT tokens
 SIMPLE_JWT = {
     "ACCESS_TOKEN_LIFETIME": timedelta(minutes=30),
     "REFRESH_TOKEN_LIFETIME": timedelta(days=7),
+    # each refresh gives a new refresh token and revokes the old one, so a stolen
+    # token stops working once used; logging out revokes it too
+    "ROTATE_REFRESH_TOKENS": True,
+    "BLACKLIST_AFTER_ROTATION": True,
 }
 
 # CORS: which frontends may call this API from the browser
-CORS_ALLOWED_ORIGINS = ["http://localhost:5173"]  # Vite dev server
+CORS_ALLOWED_ORIGINS = env_list("CORS_ALLOWED_ORIGINS", "http://localhost:5173")
 # let the frontend read "try again in N seconds" after a 429 (rate limit)
 CORS_EXPOSE_HEADERS = ["Retry-After"]
+# sites allowed to post forms to Django (the admin), e.g. https://api.cparena.tn
+CSRF_TRUSTED_ORIGINS = env_list("CSRF_TRUSTED_ORIGINS", "")
+
+# HTTPS-only settings, on automatically in production (DEBUG off)
+if not DEBUG:
+    SECURE_SSL_REDIRECT = env_bool("DJANGO_SECURE_SSL_REDIRECT", True)
+    SECURE_HSTS_SECONDS = int(os.getenv("DJANGO_HSTS_SECONDS") or 60 * 60 * 24 * 365)
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = env_bool("DJANGO_HSTS_INCLUDE_SUBDOMAINS", False)
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    if NUM_PROXIES:
+        # the platform's proxy terminates HTTPS and says so in this header
+        SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
+# Cache. The rate-limit counters live here, so every server process must share it: with
+# several workers (gunicorn -w 4) or servers, a per-process memory cache gives each one its
+# own counters and multiplies the limits. DJANGO_CACHE = memory | database | redis
+#   database: no extra service; create its table once with `python manage.py createcachetable`
+#   redis:    needs `pip install redis` and REDIS_URL (e.g. redis://localhost:6379/0)
+# Django keeps only 300 entries by default and then deletes some: 320 visitors were enough
+# to wipe a blocked address's counter. Each entry is a few hundred bytes.
+CACHE_MAX_ENTRIES = 100_000
+CACHE_KIND = (os.getenv("DJANGO_CACHE") or ("memory" if DEBUG else "database")).strip().lower()
+if CACHE_KIND == "memory":
+    CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+                          "OPTIONS": {"MAX_ENTRIES": CACHE_MAX_ENTRIES}}}
+elif CACHE_KIND == "database":
+    CACHES = {"default": {"BACKEND": "django.core.cache.backends.db.DatabaseCache",
+                          "LOCATION": "cparena_cache", "OPTIONS": {"MAX_ENTRIES": CACHE_MAX_ENTRIES}}}
+elif CACHE_KIND == "redis":
+    if not os.getenv("REDIS_URL"):
+        raise ImproperlyConfigured("DJANGO_CACHE=redis needs REDIS_URL.")
+    CACHES = {"default": {"BACKEND": "django.core.cache.backends.redis.RedisCache",
+                          "LOCATION": os.getenv("REDIS_URL")}}
+else:
+    raise ImproperlyConfigured("DJANGO_CACHE must be memory, database or redis.")
 
 # clist.by API (external contests, Phase 4)
 CLIST_USERNAME = os.getenv("CLIST_USERNAME", "")
@@ -216,3 +303,22 @@ else:
         },
     }
 DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "CP Arena <no-reply@cparena.local>")
+# Member addresses aren't verified, so anyone could make the site email strangers. Caps:
+# registration emails one account can trigger per day (3 full teams), and all emails per day
+# (stay under the provider's quota, e.g. ~500/day for Gmail, so the account isn't suspended).
+EMAILS_PER_ACCOUNT_PER_DAY = 9
+EMAIL_DAILY_LIMIT = int(os.getenv("EMAIL_DAILY_LIMIT") or 400)
+
+
+# Security log: failed logins, refused and rate-limited requests (config/security.py).
+# Never logs passwords or tokens.
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {"plain": {"format": "{asctime} {levelname} {name}: {message}", "style": "{"}},
+    "handlers": {"console": {"class": "logging.StreamHandler", "formatter": "plain"}},
+    "loggers": {
+        "cparena.security": {"handlers": ["console"], "level": "INFO", "propagate": False},
+        "events": {"handlers": ["console"], "level": "WARNING", "propagate": False},
+    },
+}

@@ -5,6 +5,7 @@ from django.utils import timezone
 from rest_framework import serializers
 from .codeforces import verify_cf_handles
 from .models import Event, Team, TeamMember
+from .validators import codeforces_handle, no_control_characters, plain_name, poster_image
 
 
 class EventSerializer(serializers.ModelSerializer):
@@ -21,6 +22,12 @@ class EventSerializer(serializers.ModelSerializer):
                   "is_published", "teams_count", "is_registration_open", "share_url",
                   "created_at"]
         read_only_fields = ["club", "created_at"]
+
+    def validate_title(self, value):
+        return no_control_characters(value)       # the title goes into email subjects
+
+    def validate_poster(self, value):
+        return poster_image(value) if value else value
 
     def get_share_url(self, obj):
         """Link with a preview (title, date, poster) to put in social media posts."""
@@ -46,6 +53,19 @@ class TeamMemberSerializer(serializers.ModelSerializer):
         fields = ["id", "first_name", "last_name", "codeforces_handle",
                   "university", "email", "phone", "is_club_member"]
 
+    # names are copied into emails sent to every member: no links, no line breaks
+    def validate_first_name(self, value):
+        return plain_name(value)
+
+    def validate_last_name(self, value):
+        return plain_name(value)
+
+    def validate_university(self, value):
+        return plain_name(value)
+
+    def validate_codeforces_handle(self, value):
+        return codeforces_handle(value)
+
 
 class TeamSerializer(serializers.ModelSerializer):
     members = TeamMemberSerializer(many=True)
@@ -58,6 +78,9 @@ class TeamSerializer(serializers.ModelSerializer):
         fields = ["id", "event", "event_title", "name", "size", "status",
                   "members", "consent", "consent_at", "created_at"]
         read_only_fields = ["event", "status", "consent_at", "created_at"]
+
+    def validate_name(self, value):
+        return plain_name(value)
 
     def validate_consent(self, value):
         if not value:
@@ -75,6 +98,11 @@ class TeamSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("Registration is closed for this event.")
 
         active = event.teams.exclude(status=Team.Status.CANCELLED)
+        # one active team per account and event: nobody can fill an event with fake teams
+        if active.filter(registered_by=self.context["request"].user).exists():
+            raise serializers.ValidationError(
+                "You already registered a team for this event. Cancel it on My registrations "
+                "to register a different one.")
         if event.max_teams and active.count() >= event.max_teams:
             raise serializers.ValidationError("This event is full.")
         if active.filter(name__iexact=attrs["name"]).exists():
@@ -93,9 +121,10 @@ class TeamSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(
                 f"Already registered in this event: {taken.first().codeforces_handle}")
 
-        ok, msg = verify_cf_handles(handles)
-        if not ok:
-            raise serializers.ValidationError({"members": msg})
+        if not self.context.get("handles_verified"):      # checked online once, before the lock
+            ok, msg = verify_cf_handles(handles)
+            if not ok:
+                raise serializers.ValidationError({"members": msg})
         return attrs
 
     @transaction.atomic

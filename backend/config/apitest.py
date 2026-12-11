@@ -4,6 +4,7 @@ Run all tests with:  python manage.py test
 Nothing here touches the network: Codeforces, LeetCode and clist.by are mocked.
 """
 import io
+import logging
 import re
 import shutil
 import tempfile
@@ -63,6 +64,11 @@ def rate_limit(scope):
     return int(settings.REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"][scope].split("/")[0])
 
 
+# Keep the test output readable: the security log still works (assertLogs captures it)
+# but doesn't print every refused request the tests make on purpose.
+logging.getLogger("cparena.security").handlers = [logging.NullHandler()]
+
+
 # Registration checks the Codeforces handles online: pretend they all exist.
 CF_OK = mock.patch("events.serializers.verify_cf_handles", return_value=(True, None))
 
@@ -98,6 +104,10 @@ class Base(APITestCase):
         if club_name:
             ClubProfile.objects.create(user=u, name=club_name, is_verified=verified)
         return u
+
+    def participant(self, name):
+        """One more participant account (each account can register one team per event)."""
+        return self.make_user(f"{name}@x.com", "PARTICIPANT")
 
     def as_(self, user):
         self.client.force_authenticate(user)
