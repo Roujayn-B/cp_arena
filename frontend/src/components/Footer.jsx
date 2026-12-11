@@ -35,6 +35,7 @@ export default function Footer() {
         <nav aria-label="Footer">
           <Link to="/events">Events</Link>
           <Link to="/contests">Contests</Link>
+          <Link to="/privacy">Privacy</Link>
           <a href="#top">Back to top ↑</a>
         </nav>
       </div>

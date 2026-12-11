@@ -36,6 +36,26 @@ then sends visitors on to the React page at `FRONTEND_URL` (set in `backend/.env
 `backend/.env.example`). Social networks can only read the preview once the backend is online
 at a public address; on `127.0.0.1` the link works, but no preview is shown.
 
+## Privacy, emails and rate limits
+
+- **Consent:** the team form has a required box where the person registering confirms that every
+  member agrees to share their details with the organising club. The backend refuses registrations
+  without it and records when it was given (`consent_at`). The privacy note is at `/privacy`.
+- **Emails:** each team member gets an email when the team is registered, confirmed or cancelled.
+  Until `SMTP_HOST` is set in `backend/.env` (see `backend/.env.example`), the emails are only printed
+  in the terminal running the backend.
+- **Confirming teams:** on **Dashboard → Registrations**, a club can confirm a team (for example once
+  the fee is paid), put it back to pending, or cancel it.
+- **Rate limits:** login, signup and team registration are limited (`DEFAULT_THROTTLE_RATES` in
+  `backend/config/settings.py`). Over the limit, the forms show "Too many attempts. Try again in N seconds."
+
+## Backend tests
+
+```powershell
+cd ..\backend
+python manage.py test        # accounts, events and contests; no internet needed
+```
+
 ## Scripts
 
 | Command | What it does |

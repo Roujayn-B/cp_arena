@@ -33,7 +33,7 @@ function TeamForm({ event }) {
     getValues,
     setError,
     formState: { errors, isSubmitting },
-  } = useForm({ defaultValues: { name: "", size: 1, members: [emptyMember()] } });
+  } = useForm({ defaultValues: { name: "", size: 1, members: [emptyMember()], consent: false } });
   const { fields, append, remove } = useFieldArray({ control, name: "members" });
 
   // Keep exactly `size` member blocks. New members start with member 1's university.
@@ -62,6 +62,7 @@ function TeamForm({ event }) {
         phone: m.phone.trim(),
         is_club_member: m.is_club_member,
       })),
+      consent: values.consent,
     };
     try {
       const team = await registerTeam(event.id, payload);
@@ -150,6 +151,23 @@ function TeamForm({ event }) {
           </fieldset>
         );
       })}
+
+      <div className={`consent card${errors.consent ? " consent-invalid" : ""}`}>
+        <label className="checkbox">
+          <input
+            type="checkbox"
+            {...register("consent", { required: "Tick this box to register: the club needs these details." })}
+          />
+          <span>
+            Every member agrees to share the details above with <strong>{event.club_name}</strong>, the organising club,
+            so it can run this contest. Each member gets a confirmation email.{" "}
+            <Link to="/privacy" target="_blank" rel="noreferrer">
+              Privacy note
+            </Link>
+          </span>
+        </label>
+        {errors.consent && <span className="field-error">{errors.consent.message}</span>}
+      </div>
 
       <button type="submit" className="btn btn-primary" disabled={isSubmitting}>
         {isSubmitting ? "Registering… (checking Codeforces handles)" : "Register team"}

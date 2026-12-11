@@ -10,6 +10,7 @@ import Home from "./pages/Home";
 import Login from "./pages/Login";
 import MyRegistrations from "./pages/MyRegistrations";
 import NotFound from "./pages/NotFound";
+import Privacy from "./pages/Privacy";
 import RegisterTeam from "./pages/RegisterTeam";
 import Signup from "./pages/Signup";
 import Dashboard from "./pages/club/Dashboard";
@@ -31,6 +32,7 @@ export default function App() {
           <Route path="/events" element={<Events />} />
           <Route path="/events/:id" element={<EventDetail />} />
           <Route path="/contests" element={<Contests />} />
+          <Route path="/privacy" element={<Privacy />} />
 
           {/* participants */}
           <Route

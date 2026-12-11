@@ -1,7 +1,7 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { downloadRegistrationsCsv, getEvent, getRegistrations } from "../../api/events";
+import { downloadRegistrationsCsv, getEvent, getRegistrations, setTeamStatus } from "../../api/events";
 import { errorMessages } from "../../api/errors";
 import ErrorList from "../../components/ErrorList";
 import MembersTable from "../../components/MembersTable";
@@ -16,13 +16,60 @@ const FILTERS = [
   ["CANCELLED", "Cancelled"],
 ];
 
+// Buttons to confirm a team, put it back to pending, or cancel it.
+function StatusActions({ team, onChange, busy }) {
+  const cancel = () => {
+    const ok = window.confirm(
+      `Cancel the registration of "${team.name}"? Its members get an email, and the team can't be restored ` +
+        "(it can register again).",
+    );
+    if (ok) onChange(team, "CANCELLED");
+  };
+  if (team.status === "CANCELLED") return null;
+  return (
+    <div className="status-actions">
+      {team.status === "PENDING" ? (
+        <button
+          type="button"
+          className="btn btn-small btn-primary"
+          disabled={busy}
+          onClick={() => onChange(team, "CONFIRMED")}
+        >
+          Confirm
+        </button>
+      ) : (
+        <button type="button" className="btn btn-small" disabled={busy} onClick={() => onChange(team, "PENDING")}>
+          Mark pending
+        </button>
+      )}
+      <button type="button" className="btn btn-small btn-danger-outline" disabled={busy} onClick={cancel}>
+        Cancel team
+      </button>
+    </div>
+  );
+}
+
 export default function EventRegistrations() {
   const { id } = useParams();
   const [filter, setFilter] = useState("ALL");
   const [download, setDownload] = useState({ busy: false, error: null });
+  const queryClient = useQueryClient();
 
   const eventQuery = useQuery({ queryKey: ["event", id], queryFn: () => getEvent(id) });
   const teamsQuery = useQuery({ queryKey: ["registrations", id], queryFn: () => getRegistrations(id) });
+
+  const status = useMutation({
+    mutationFn: ({ team, value }) => setTeamStatus(id, team.id, value),
+    onSuccess: (saved) => {
+      // swap in the updated team right away, then refresh the counts elsewhere
+      queryClient.setQueryData(["registrations", id], (teams) => teams?.map((t) => (t.id === saved.id ? saved : t)));
+      queryClient.invalidateQueries({ queryKey: ["registrations", id] });
+      queryClient.invalidateQueries({ queryKey: ["event", id] });
+      queryClient.invalidateQueries({ queryKey: ["events"] });
+      queryClient.invalidateQueries({ queryKey: ["club-events"] });
+    },
+  });
+  const changeStatus = (team, value) => status.mutate({ team, value });
 
   const onDownload = async () => {
     setDownload({ busy: true, error: null });
@@ -51,6 +98,7 @@ export default function EventRegistrations() {
   const event = eventQuery.data;
   const teams = teamsQuery.data;
   const active = teams.filter((t) => t.status !== "CANCELLED");
+  const confirmed = teams.filter((t) => t.status === "CONFIRMED").length;
   const participants = active.reduce((sum, t) => sum + t.members.length, 0);
   const clubMembers = active.reduce((sum, t) => sum + t.members.filter((m) => m.is_club_member).length, 0);
   const shown = filter === "ALL" ? teams : teams.filter((t) => t.status === filter);
@@ -66,6 +114,7 @@ export default function EventRegistrations() {
         </button>
       </PageHeader>
       {download.error && <ErrorList messages={errorMessages(download.error)} />}
+      {status.error && <ErrorList messages={errorMessages(status.error)} />}
 
       <div className="stats">
         <div className="stat card">
@@ -74,6 +123,10 @@ export default function EventRegistrations() {
             active team{active.length === 1 ? "" : "s"}
             {event.max_teams != null && ` / ${event.max_teams}`}
           </span>
+        </div>
+        <div className="stat card">
+          <strong>{confirmed}</strong>
+          <span className="muted">confirmed</span>
         </div>
         <div className="stat card">
           <strong>{participants}</strong>
@@ -117,7 +170,14 @@ export default function EventRegistrations() {
                     {formatDateTime(team.created_at)}
                   </p>
                 </div>
-                <TeamStatusBadge status={team.status} />
+                <div className="team-card-actions">
+                  <TeamStatusBadge status={team.status} />
+                  <StatusActions
+                    team={team}
+                    onChange={changeStatus}
+                    busy={status.isPending && status.variables?.team.id === team.id}
+                  />
+                </div>
               </header>
               <MembersTable members={team.members} />
             </article>

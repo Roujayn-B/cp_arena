@@ -51,6 +51,9 @@ class Team(models.Model):
     size = models.PositiveSmallIntegerField(
         validators=[MinValueValidator(1), MaxValueValidator(3)])
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
+    # when the person registering confirmed that every member agreed to share their
+    # details with the organising club (empty for teams registered before Phase 8)
+    consent_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

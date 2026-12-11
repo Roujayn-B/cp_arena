@@ -156,6 +156,15 @@ REST_FRAMEWORK = {
     ],
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 12,
+    # Rate limits (Phase 8). Only views with a throttle_scope are limited.
+    # Logged-out requests are counted per IP address: a whole campus Wi-Fi can share
+    # one, so the signup and login limits are generous. Registrations count per user.
+    "DEFAULT_THROTTLE_CLASSES": ["rest_framework.throttling.ScopedRateThrottle"],
+    "DEFAULT_THROTTLE_RATES": {
+        "login": "20/minute",
+        "signup": "50/hour",
+        "team_register": "20/hour",
+    },
 }
 
 # JWT tokens
@@ -166,6 +175,8 @@ SIMPLE_JWT = {
 
 # CORS: which frontends may call this API from the browser
 CORS_ALLOWED_ORIGINS = ["http://localhost:5173"]  # Vite dev server
+# let the frontend read "try again in N seconds" after a 429 (rate limit)
+CORS_EXPOSE_HEADERS = ["Retry-After"]
 
 # clist.by API (external contests, Phase 4)
 CLIST_USERNAME = os.getenv("CLIST_USERNAME", "")
@@ -179,11 +190,29 @@ DISPLAY_TIME_ZONE = os.getenv("DISPLAY_TIME_ZONE", TIME_ZONE)
 ZoneInfo(DISPLAY_TIME_ZONE)  # stops the server at startup if the name is wrong
 
 
-# Email
-# https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
-
-MAILERS = {
-    'default': {
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
-    },
-}
+# Email (Phase 8): team members get an email when they are registered,
+# confirmed or cancelled. Without SMTP_HOST in .env the emails are printed
+# in the terminal running the server instead of being sent.
+# https://docs.djangoproject.com/en/6.1/topics/email/
+_smtp_host = os.getenv("SMTP_HOST", "")
+if _smtp_host:
+    MAILERS = {
+        "default": {
+            "BACKEND": "django.core.mail.backends.smtp.EmailBackend",
+            "OPTIONS": {
+                "host": _smtp_host,
+                "port": int(os.getenv("SMTP_PORT", "587")),
+                "username": os.getenv("SMTP_USER", ""),
+                "password": os.getenv("SMTP_PASSWORD", ""),
+                "use_tls": os.getenv("SMTP_USE_TLS", "true").lower() == "true",
+                "timeout": 10,
+            },
+        },
+    }
+else:
+    MAILERS = {
+        "default": {
+            "BACKEND": "django.core.mail.backends.console.EmailBackend",
+        },
+    }
+DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "CP Arena <no-reply@cparena.local>")

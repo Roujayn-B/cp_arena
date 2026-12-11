@@ -50,12 +50,20 @@ class TeamMemberSerializer(serializers.ModelSerializer):
 class TeamSerializer(serializers.ModelSerializer):
     members = TeamMemberSerializer(many=True)
     event_title = serializers.CharField(source="event.title", read_only=True)
+    # "every member agreed to share these details with the organising club"
+    consent = serializers.BooleanField(write_only=True)
 
     class Meta:
         model = Team
         fields = ["id", "event", "event_title", "name", "size", "status",
-                  "members", "created_at"]
-        read_only_fields = ["event", "status", "created_at"]
+                  "members", "consent", "consent_at", "created_at"]
+        read_only_fields = ["event", "status", "consent_at", "created_at"]
+
+    def validate_consent(self, value):
+        if not value:
+            raise serializers.ValidationError(
+                "Every member must agree to share these details with the organising club.")
+        return value
 
     def validate(self, attrs):
         event = self.context["event"]
@@ -93,6 +101,20 @@ class TeamSerializer(serializers.ModelSerializer):
     @transaction.atomic
     def create(self, validated_data):
         members = validated_data.pop("members")
-        team = Team.objects.create(**validated_data)
+        validated_data.pop("consent")
+        team = Team.objects.create(**validated_data, consent_at=timezone.now())
         TeamMember.objects.bulk_create([TeamMember(team=team, **m) for m in members])
         return team
+
+
+class TeamStatusSerializer(serializers.Serializer):
+    """A club changes the status of a team registered for its event."""
+    status = serializers.ChoiceField(choices=Team.Status.choices)
+
+    def validate_status(self, value):
+        team = self.context["team"]
+        if team.status == Team.Status.CANCELLED and value != Team.Status.CANCELLED:
+            # its name or a member's handle may have been taken since
+            raise serializers.ValidationError(
+                "A cancelled team can't be restored. The team can register again.")
+        return value

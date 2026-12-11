@@ -13,11 +13,9 @@ export const updateEvent = (id, formData) => api.patch(`/events/${id}/`, formDat
 export const deleteEvent = (id) => api.delete(`/events/${id}/`);
 
 // ---- teams -----------------------------------------------------------------
-export const registerTeam = (eventId, payload) =>
-  api.post(`/events/${eventId}/register/`, payload).then((r) => r.data);
+export const registerTeam = (eventId, payload) => api.post(`/events/${eventId}/register/`, payload).then((r) => r.data);
 
-export const getRegistrations = (eventId) =>
-  api.get(`/events/${eventId}/registrations/`).then((r) => r.data);
+export const getRegistrations = (eventId) => api.get(`/events/${eventId}/registrations/`).then((r) => r.data);
 
 export async function downloadRegistrationsCsv(eventId) {
   const { data } = await api.get(`/events/${eventId}/registrations/export/`, { responseType: "blob" });
@@ -30,6 +28,10 @@ export async function downloadRegistrationsCsv(eventId) {
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+// club: "CONFIRMED", "PENDING" or "CANCELLED" (members get an email when confirmed or cancelled)
+export const setTeamStatus = (eventId, teamId, status) =>
+  api.post(`/events/${eventId}/registrations/${teamId}/status/`, { status }).then((r) => r.data);
 
 export const getMyTeams = (page) => api.get("/my-registrations/", { params: { page } }).then((r) => r.data);
 
