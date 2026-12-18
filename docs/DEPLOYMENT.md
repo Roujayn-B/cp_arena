@@ -68,7 +68,7 @@ open, but can't load any data.
 ## 6. Check the visitor's address
 
 Rate limits count per visitor address, so Django must know how many proxies Render puts in front of it.
-`render.yaml` starts with `DJANGO_NUM_PROXIES=1`, which still has to be confirmed on the real server.
+`render.yaml` sets `DJANGO_NUM_PROXIES=1`, which was correct on Render in December 2026. Check it on your own server:
 
 1. Find your public address on a site such as [ifconfig.me](https://ifconfig.me).
 2. Make a failed login that also claims a fake address:
