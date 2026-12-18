@@ -6,6 +6,7 @@
 
 [**Live site**](https://cparena.vercel.app) · [Architecture](docs/ARCHITECTURE.md) · [Deployment guide](docs/DEPLOYMENT.md) · [Security](SECURITY.md)
 
+[![tests](https://github.com/Roujayn-B/cp_arena/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/Roujayn-B/cp_arena/actions/workflows/tests.yml)
 ![Python 3.14](https://img.shields.io/badge/Python-3.14-3776AB?logo=python&logoColor=white)
 ![Django 6](https://img.shields.io/badge/Django-6-092E20?logo=django&logoColor=white)
 ![React 19](https://img.shields.io/badge/React-19-20232A?logo=react&logoColor=61DAFB)
@@ -125,6 +126,9 @@ python manage.py test            # more than 130 tests, no internet needed
 cd ../frontend
 npm run lint
 ```
+
+GitHub runs both on every push, with the backend tests on PostgreSQL like the live site
+([workflow](.github/workflows/tests.yml)).
 
 ## Project structure
 
