@@ -35,20 +35,8 @@ services:
         sync: false
       - key: CLIST_API_KEY
         sync: false
-      - key: DJANGO_NUM_PROXIES # check it once online: docs/DEPLOYMENT.md, step 7
+      - key: DJANGO_NUM_PROXIES # check it once online: docs/DEPLOYMENT.md, step 6
         value: "1"
       - key: DISPLAY_TIME_ZONE
         value: Africa/Tunis
-      # Emails (Brevo). Render's free plan blocks ports 25, 465 and 587.
-      - key: SMTP_HOST
-        value: smtp-relay.brevo.com
-      - key: SMTP_PORT
-        value: "2525"
-      - key: SMTP_USER
-        sync: false
-      - key: SMTP_PASSWORD
-        sync: false
-      - key: DEFAULT_FROM_EMAIL # CP Arena <the sender address verified in Brevo>
-        sync: false
-      - key: EMAIL_DAILY_LIMIT # Brevo's free plan sends 300 a day
-        value: "280"
+      # No emails: to turn them on, see the end of docs/DEPLOYMENT.md.

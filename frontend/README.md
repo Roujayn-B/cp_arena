@@ -48,9 +48,9 @@ at a public address; on `127.0.0.1` the link works, but no preview is shown.
 - **Consent:** the team form has a required box where the person registering confirms that every
   member agrees to share their details with the organising club. The backend refuses registrations
   without it and records when it was given (`consent_at`). The privacy note is at `/privacy`.
-- **Emails:** each team member gets an email when the team is registered, confirmed or cancelled.
-  Until `SMTP_HOST` is set in `backend/.env` (see `backend/.env.example`), the emails are only printed
-  in the terminal running the backend. Member addresses aren't verified, so there are caps: one account
+- **Emails (optional):** with an SMTP service, each team member gets an email when the team is registered,
+  confirmed or cancelled. Until `SMTP_HOST` is set (see `backend/.env.example`), they are only printed in the
+  terminal when DEBUG is on, and not sent or logged in production. Member addresses aren't verified, so there are caps: one account
   can trigger at most 9 registration emails a day, and the whole site sends at most `EMAIL_DAILY_LIMIT`
   (400) a day. Over a cap, the registration still works; the skipped emails are logged.
 - **Confirming teams:** on **Dashboard → Registrations**, a club can confirm a team (for example once

@@ -160,7 +160,7 @@ function TeamForm({ event }) {
           />
           <span>
             Every member agrees to share the details above with <strong>{event.club_name}</strong>, the organising club,
-            so it can run this contest. Each member gets a confirmation email.{" "}
+            so it can run this contest.{" "}
             <Link to="/privacy" target="_blank" rel="noreferrer">
               Privacy note
             </Link>

@@ -57,6 +57,12 @@ class ProductionSettingsTests(Base):
         self.assertIn("x.onrender.com", s["ALLOWED_HOSTS"])
         self.assertIn("https://x.onrender.com", s["CSRF_TRUSTED_ORIGINS"])
 
+    def test_emails_are_not_printed_in_production_logs(self):
+        for env, backend in (({}, "dummy"), ({"DJANGO_DEBUG": "True"}, "console"),
+                             ({"SMTP_HOST": "smtp.example.com"}, "smtp")):
+            s, err = load("MAILERS", **{"SMTP_HOST": "", **env})
+            self.assertIn(f".{backend}.", s["MAILERS"]["default"]["BACKEND"])
+
     def test_static_files_and_images(self):
         s, err = load("STORAGES", "MIDDLEWARE", "CONTESTS_AUTO_SYNC", CLOUDINARY_URL="cloudinary://1:a@demo")
         self.assertIn("whitenoise", s["STORAGES"]["staticfiles"]["BACKEND"])

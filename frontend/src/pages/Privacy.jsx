@@ -38,10 +38,6 @@ export default function Privacy() {
       <h2>What it&apos;s used for</h2>
       <ul>
         <li>Running the contest: the club confirms teams and contacts them about the event.</li>
-        <li>
-          Emails to every team member when the team is registered, confirmed or cancelled. Each member gets their own
-          email, so nobody sees the others&apos; addresses.
-        </li>
       </ul>
       <p>No ads, no newsletters, and your details are never sold.</p>
 

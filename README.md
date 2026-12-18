@@ -12,7 +12,8 @@ CodeChef rounds in one place.
   the last spot can't be given to two teams.
 - **Club dashboard:** confirm or cancel teams and download the registrations as a CSV file.
 - **Sharing:** a ready-to-paste caption and a link that shows the title, date and poster in social posts.
-- **Emails:** members are told when their team is registered, confirmed or cancelled.
+- **Emails (optional):** members can be told when their team is registered, confirmed or cancelled.
+  Off until an email service is configured.
 - **Contest calendar:** refreshed by the site itself, shown in the visitor's time zone.
 
 ## How it is built
@@ -23,7 +24,7 @@ CodeChef rounds in one place.
 | API | Django 6, Django REST Framework, JWT login | Render |
 | Database | PostgreSQL (SQLite on a developer's computer) | Neon |
 | Posters | Cloudinary (a local folder in development) | Cloudinary |
-| Emails | SMTP (printed in the terminal in development) | Brevo |
+| Emails (optional) | any SMTP service (printed in the terminal in development) | none yet |
 
 ```
 backend/    Django project: accounts, events, contests, config

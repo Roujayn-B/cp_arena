@@ -43,8 +43,8 @@ export default function MyRegistrations() {
       <PageHeader title="My registrations" lead="Your teams, their status, and who's in them." />
       {justRegistered && (
         <div className="alert alert-success" role="status">
-          Team <strong>{justRegistered.team}</strong> is registered for {justRegistered.event}. Every member got a
-          confirmation email, and the organising club will confirm the team.
+          Team <strong>{justRegistered.team}</strong> is registered for {justRegistered.event}. The organising club will
+          confirm the team: follow its status here, and tell your teammates.
         </div>
       )}
       {cancel.error && <ErrorList messages={errorMessages(cancel.error)} />}

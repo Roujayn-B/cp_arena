@@ -317,7 +317,7 @@ ZoneInfo(DISPLAY_TIME_ZONE)  # stops the server at startup if the name is wrong
 
 # Email (Phase 8): team members get an email when they are registered,
 # confirmed or cancelled. Without SMTP_HOST in .env the emails are printed
-# in the terminal running the server instead of being sent.
+# in the terminal running the server (DEBUG on) or not sent at all (production).
 # https://docs.djangoproject.com/en/6.1/topics/email/
 _smtp_host = os.getenv("SMTP_HOST", "")
 if _smtp_host:
@@ -337,7 +337,9 @@ if _smtp_host:
 else:
     MAILERS = {
         "default": {
-            "BACKEND": "django.core.mail.backends.console.EmailBackend",
+            # online, printing them would put members' names and addresses in the host's logs
+            "BACKEND": "django.core.mail.backends.console.EmailBackend" if DEBUG
+                       else "django.core.mail.backends.dummy.EmailBackend",
         },
     }
 DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "CP Arena <no-reply@cparena.local>")

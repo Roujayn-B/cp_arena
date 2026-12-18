@@ -20,8 +20,8 @@ const FILTERS = [
 function StatusActions({ team, onChange, busy }) {
   const cancel = () => {
     const ok = window.confirm(
-      `Cancel the registration of "${team.name}"? Its members get an email, and the team can't be restored ` +
-        "(it can register again).",
+      `Cancel the registration of "${team.name}"? The team can't be restored (it can register again). ` +
+        "Remember to tell its members.",
     );
     if (ok) onChange(team, "CANCELLED");
   };
