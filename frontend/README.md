@@ -1,6 +1,7 @@
 # CP Arena — frontend
 
 React (Vite) app for the CP Arena platform. It talks to the Django API in `../backend`.
+To put both online, follow [docs/DEPLOYMENT.md](../docs/DEPLOYMENT.md).
 
 ## Run in development
 
@@ -61,7 +62,7 @@ at a public address; on `127.0.0.1` the link works, but no preview is shown.
     addresses together, 10 per 15 minutes from one address. An IPv6 /64 counts as one address.
   - Signup: 50 an hour per address. Team registration: 10 successful a day and 30 attempts an hour
     per account. Django admin login: like the API login.
-  - Behind a hosting proxy, set `DJANGO_NUM_PROXIES=1` so the limits count real visitor addresses.
+  - Behind a hosting proxy, set `DJANGO_NUM_PROXIES` (the deployment guide shows how to find the value) so the limits count real visitor addresses.
     Only then: without a proxy in front, anyone could fake their address.
 
 ## Security
@@ -77,6 +78,9 @@ at a public address; on `127.0.0.1` the link works, but no preview is shown.
 - **Posters:** images only, at most 5 MB and 6000 × 6000 pixels.
 - **Logs:** failed logins, admin logins and refused requests (403/429) are printed by the backend
   (`cparena.security` logger). Passwords are never logged.
+- **Content Security Policy:** the built site only runs its own scripts and only talks to the API in
+  `VITE_API_URL` (`vite.config.js`). A new outside service must be added there. The other security
+  headers are in `vercel.json`.
 - **Production:** see the "Production only" block in `backend/.env.example`, then run
   `python manage.py check --deploy`. On every deploy, before starting the server:
   `python manage.py migrate` and `python manage.py createcachetable` (both safe to repeat).

@@ -24,6 +24,9 @@ LC = {"data": {"upcomingContests": [
 CLIST = {"objects": [{"id": 77, "event": "AtCoder Beginner Contest 999", "href": "https://atcoder.jp/contests/abc999",
                       "start": (NOW + timedelta(days=4)).strftime("%Y-%m-%dT%H:%M:%S"), "duration": 6000}]}
 
+CODECHEF = {"objects": [{"id": 78, "event": "Starters 200", "href": "https://www.codechef.com/START200",
+                         "start": (NOW + timedelta(days=5)).strftime("%Y-%m-%dT%H:%M:%S"), "duration": 7200}]}
+
 
 def sync(**streams):
     call_command("sync_contests", stdout=streams.get("stdout", mock.MagicMock()),
@@ -37,7 +40,11 @@ class SyncContestsTests(APITestCase):
     def test_sync_all_providers(self):
         with mock.patch("contests.providers.requests.get") as get, \
              mock.patch("contests.providers.requests.post", return_value=fake_resp(LC)):
-            get.side_effect = lambda url, **kw: fake_resp(CF) if "codeforces" in url else fake_resp(CLIST)
+            def answer(url, params=None, **kw):
+                if "codeforces" in url:
+                    return fake_resp(CF)
+                return fake_resp(CODECHEF if params["host"] == "codechef.com" else CLIST)
+            get.side_effect = answer
             sync()
             clist_calls = [c for c in get.call_args_list if "clist" in c.args[0]]
             self.assertEqual(clist_calls[0].kwargs["headers"]["Authorization"], "ApiKey user:key")
@@ -45,7 +52,7 @@ class SyncContestsTests(APITestCase):
         got = {(c.platform, c.name) for c in ExternalContest.objects.all()}
         self.assertEqual(got, {("codeforces", "CF Round"), ("leetcode", "Weekly 1"),
                                ("atcoder", "AtCoder Beginner Contest 999"),
-                               ("codechef", "AtCoder Beginner Contest 999")})
+                               ("codechef", "Starters 200")})
         ac = ExternalContest.objects.get(platform="atcoder")
         self.assertEqual(ac.start_at.utcoffset(), timedelta(0))
         data = self.client.get("/api/contests/?platform=atcoder").json()

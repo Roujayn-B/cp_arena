@@ -653,9 +653,10 @@ class ContestLinkTests(Base):
     """Re-audit #14: only links to the contest sites themselves."""
 
     def test_only_contest_sites(self):
-        from contests.management.commands.sync_contests import is_safe_url
+        from contests.sync import is_safe_url
         for url in ["https://codeforces.com/contests/1", "https://atcoder.jp/contests/abc1",
-                    "https://leetcode.com/contest/x", "https://www.codeforces.com/x"]:
+                    "https://leetcode.com/contest/x", "https://www.codeforces.com/x",
+                    "https://www.codechef.com/START200"]:
             self.assertTrue(is_safe_url(url), url)
         for url in ["https://evil.com/atcoder.jp", "https://atcoder.jp.evil.com/", "https://evilatcoder.jp/",
                     "https://atcoder.jp@evil.com/", "http://atcoder.jp/x", "javascript:alert(1)"]:

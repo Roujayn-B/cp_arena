@@ -15,6 +15,7 @@ from datetime import timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+import dj_database_url
 from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
@@ -58,6 +59,17 @@ if not DEBUG and (len(SECRET_KEY) < 50 or len(set(SECRET_KEY)) < 5
 
 ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
 
+# Render sets these two by itself: the address it gave us is always allowed.
+ON_RENDER = env_bool("RENDER", False)
+RENDER_HOST = os.getenv("RENDER_EXTERNAL_HOSTNAME", "")
+if RENDER_HOST:
+    ALLOWED_HOSTS.append(RENDER_HOST)
+# Its disk is wiped at every restart: without these, users and posters would silently disappear.
+if ON_RENDER:
+    for _name in ("DATABASE_URL", "CLOUDINARY_URL"):
+        if not os.getenv(_name):
+            raise ImproperlyConfigured(f"{_name} is not set (see docs/DEPLOYMENT.md).")
+
 # How many proxies (load balancer, hosting platform) sit in front of Django.
 # 0 locally. Used to find the visitor's real IP address for the rate limits: with the
 # wrong value, anyone can fake their address with an X-Forwarded-For header.
@@ -87,6 +99,8 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     "corsheaders.middleware.CorsMiddleware",
     'django.middleware.security.SecurityMiddleware',
+    # serves the admin's CSS and JavaScript in production (runserver does it locally)
+    *([] if DEBUG else ["whitenoise.middleware.WhiteNoiseMiddleware"]),
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -118,18 +132,28 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
-        'OPTIONS': {
-            # take the write lock when a transaction starts: two registrations for the
-            # last spot then wait for each other instead of failing with "database is locked"
-            'transaction_mode': 'IMMEDIATE',
-            'timeout': 20,
-        },
+# PostgreSQL when DATABASE_URL is set (production), a local SQLite file otherwise.
+DATABASE_URL = os.getenv("DATABASE_URL", "")
+if DATABASE_URL:
+    DATABASES = {
+        # keep connections open between requests, but check them first: Neon closes
+        # idle ones when it goes to sleep
+        "default": dj_database_url.parse(DATABASE_URL, conn_max_age=300, conn_health_checks=True),
     }
-}
+else:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
+            'OPTIONS': {
+                # take the write lock when a transaction starts: two registrations for the
+                # last spot then wait for each other instead of failing with "database is locked"
+                # (PostgreSQL doesn't need it: it locks only the event's row)
+                'transaction_mode': 'IMMEDIATE',
+                'timeout': 20,
+            },
+        }
+    }
 
 
 # Password validation
@@ -167,10 +191,19 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
 STATIC_URL = 'static/'
+STATIC_ROOT = BASE_DIR / "staticfiles"       # filled by collectstatic when deploying
 
-# User-uploaded files (event posters, club logos)
+# User-uploaded files (event posters, club logos): on Cloudinary when CLOUDINARY_URL is set
+# (its library reads that variable by itself), in the media/ folder otherwise
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
+
+STORAGES = {
+    "default": {"BACKEND": "config.storage.CloudinaryStorage" if os.getenv("CLOUDINARY_URL")
+                else "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage" if DEBUG
+                    else "whitenoise.storage.CompressedManifestStaticFilesStorage"},
+}
 
 
 # Custom user model (accounts/models.py -> class User)
@@ -230,6 +263,8 @@ CORS_ALLOWED_ORIGINS = env_list("CORS_ALLOWED_ORIGINS", "http://localhost:5173")
 CORS_EXPOSE_HEADERS = ["Retry-After"]
 # sites allowed to post forms to Django (the admin), e.g. https://api.cparena.tn
 CSRF_TRUSTED_ORIGINS = env_list("CSRF_TRUSTED_ORIGINS", "")
+if RENDER_HOST:
+    CSRF_TRUSTED_ORIGINS.append(f"https://{RENDER_HOST}")
 
 # HTTPS-only settings, on automatically in production (DEBUG off)
 if not DEBUG:
@@ -268,6 +303,9 @@ else:
 # clist.by API (external contests, Phase 4)
 CLIST_USERNAME = os.getenv("CLIST_USERNAME", "")
 CLIST_API_KEY = os.getenv("CLIST_API_KEY", "")
+# The site refreshes the contest list by itself when it is old (contests/sync.py).
+# Off locally: run `python manage.py sync_contests` when you want new contests.
+CONTESTS_AUTO_SYNC = env_bool("CONTESTS_AUTO_SYNC", not DEBUG)
 
 # Share pages with link previews (Phase 7)
 # Where the React app runs: /share/events/<id>/ sends visitors on to it.
@@ -320,5 +358,6 @@ LOGGING = {
     "loggers": {
         "cparena.security": {"handlers": ["console"], "level": "INFO", "propagate": False},
         "events": {"handlers": ["console"], "level": "WARNING", "propagate": False},
+        "contests": {"handlers": ["console"], "level": "INFO", "propagate": False},
     },
 }
